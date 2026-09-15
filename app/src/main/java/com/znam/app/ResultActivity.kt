@@ -18,6 +18,7 @@ import android.text.style.ForegroundColorSpan
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import com.google.android.material.card.MaterialCardView
 import com.znam.app.ui.QuizRewardSummary
 import com.znam.app.ui.theme.ZnamTheme
@@ -30,6 +31,7 @@ class ResultActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_result)
 
         val quizResult = readQuizResult() ?: run {

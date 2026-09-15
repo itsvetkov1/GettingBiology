@@ -8,6 +8,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.lifecycle.lifecycleScope
+import androidx.core.view.WindowCompat
 import com.znam.app.ui.theme.ZnamTheme
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
@@ -36,6 +37,7 @@ class ComposeQuizActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
 
         val quizType = intent.getStringExtra("QUIZ_TYPE")
             ?: getSharedPreferences("QuizPrefs", MODE_PRIVATE)

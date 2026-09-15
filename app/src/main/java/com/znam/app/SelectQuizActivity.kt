@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
 
 class SelectQuizActivity : AppCompatActivity() {
     override fun attachBaseContext(newBase: Context) {
@@ -13,6 +14,7 @@ class SelectQuizActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_select_quiz)
 
         findViewById<Button>(R.id.btnClass8).setOnClickListener {
