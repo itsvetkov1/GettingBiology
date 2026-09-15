@@ -57,8 +57,7 @@ import com.znam.app.R
 import com.znam.app.StatsUiState
 import com.znam.app.StatsViewModel
 import com.znam.app.ui.icons.AppIcons
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+
 import com.znam.app.data.CategoryStats
 import com.znam.app.data.QuizSession
 import com.znam.app.data.Achievement
@@ -107,7 +106,7 @@ fun StatsScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = AppIcons.ArrowBack,
                             contentDescription = stringResource(R.string.back_content_description)
                         )
                     }
