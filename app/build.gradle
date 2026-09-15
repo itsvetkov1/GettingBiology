@@ -46,6 +46,21 @@ android {
         }
     }
 
+    signingConfigs {
+        release {
+            def storeFileValue = localProperty('RELEASE_STORE_FILE', '')
+            if (storeFileValue) {
+                def releaseStoreFile = file(storeFileValue)
+                if (releaseStoreFile.exists()) {
+                    storeFile releaseStoreFile
+                    storePassword localProperty('RELEASE_STORE_PASSWORD', '')
+                    keyAlias localProperty('RELEASE_KEY_ALIAS', '')
+                    keyPassword localProperty('RELEASE_KEY_PASSWORD', '')
+                }
+            }
+        }
+    }
+
     buildTypes {
         debug {
             minifyEnabled = false
@@ -57,6 +72,11 @@ android {
         }
 
         release {
+            def storeFileValue = localProperty('RELEASE_STORE_FILE', '')
+            def releaseStoreFile = storeFileValue ? file(storeFileValue) : null
+            if (releaseStoreFile?.exists()) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled = true
             shrinkResources = true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
