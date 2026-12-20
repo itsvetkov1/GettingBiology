@@ -152,6 +152,16 @@ class TextFitsTest {
                     val end = layout.getLineEnd(line)
                     if (end in 1 until text.length && text[end - 1].isLetterOrDigit() && text[end].isLetterOrDigit()) {
                         faults.add("$where: split: ${text.substring(0, end)}|${text.substring(end)}")
+                    } else if (end in 2 until text.length && text[end - 1] == '-' &&
+                        text[end - 2].isLetter() && text[end].isLetter()
+                    ) {
+                        var from = end - 1
+                        while (from > 0 && !text[from - 1].isWhitespace()) from--
+                        var to = end
+                        while (to < text.length && !text[to].isWhitespace()) to++
+                        if (to - from <= 20) {
+                            faults.add("$where: split at hyphen: ${text.substring(0, end)}|${text.substring(end)}")
+                        }
                     }
                 }
             }

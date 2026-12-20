@@ -1,6 +1,7 @@
 package com.znam.app
 
 import android.app.Application
+import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -162,6 +163,12 @@ class QuizViewModel(
     private val userAnswers = mutableListOf<String>()
     private val answeredQuestionIds = mutableListOf<Int>()
     private var timerJob: Job? = null
+    private var initializeCalled = false
+
+    // Part of the current second that had passed before the timer job started its delay,
+    // and the moment (elapsedRealtime) the current delay began.
+    private var partialMillis = 0L
+    private var segmentStartedAt = 0L
     private var totalHintsUsed: Int = 0
     private var isDailyChallenge: Boolean = false
 
@@ -176,7 +183,8 @@ class QuizViewModel(
      * Loads the database, fetches questions, and starts the timer.
      */
     fun initialize(quizType: String, isDailyChallenge: Boolean = false) {
-        if (!_uiState.value.isLoading) return  // already initialized
+        if (initializeCalled) return  // a rotation during loading must not load twice
+        initializeCalled = true
 
         this.isDailyChallenge = isDailyChallenge
         _uiState.update { it.copy(quizType = quizType) }
@@ -381,17 +389,25 @@ class QuizViewModel(
 
     private fun startTimer() {
         timerJob?.cancel()
+        segmentStartedAt = SystemClock.elapsedRealtime()
+        var nextDelay = (1000L - partialMillis).coerceIn(1L, 1000L)
         timerJob = viewModelScope.launch {
             while (isActive) {
-                delay(1000)
+                delay(nextDelay)
+                nextDelay = 1000L
+                partialMillis = 0L
+                segmentStartedAt = SystemClock.elapsedRealtime()
                 _uiState.update { it.copy(elapsedSeconds = it.elapsedSeconds + 1) }
             }
         }
     }
 
     private fun stopTimer() {
+        if (timerJob == null) return  // already stopped: count nothing twice
         timerJob?.cancel()
         timerJob = null
+        val passed = SystemClock.elapsedRealtime() - segmentStartedAt
+        partialMillis = (partialMillis + passed).coerceIn(0L, 999L)
     }
 
     private fun advanceToNextQuestion() {
