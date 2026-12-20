@@ -1,11 +1,7 @@
 package com.znam.app.ui
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -17,9 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -28,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -53,11 +46,9 @@ internal data class HomeProfile(val level: Int, val totalXp: Int, val currentStr
  */
 @Composable
 internal fun HomeContent(
-    languageIsBulgarian: Boolean,
     profile: HomeProfile?,
     @StringRes challengeNameRes: Int,
     challengeDone: Boolean,
-    onToggleLanguage: () -> Unit,
     onStart: () -> Unit,
     onDailyChallenge: () -> Unit,
     onStats: () -> Unit,
@@ -75,16 +66,9 @@ internal fun HomeContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = viewport)
-                        .padding(start = 24.dp, end = 24.dp, bottom = 28.dp),
+                        .padding(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    LanguageButton(
-                        showsEnglish = languageIsBulgarian,
-                        onClick = onToggleLanguage,
-                        modifier = Modifier
-                            .align(Alignment.End)
-                            .padding(top = 24.dp)
-                    )
                     // Spacers take what is left; the group itself is never given less than it needs.
                     Spacer(Modifier.weight(1f))
                     LogoGroup(
@@ -102,33 +86,6 @@ internal fun HomeContent(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun LanguageButton(
-    showsEnglish: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val shape = RoundedCornerShape(24.dp)
-    val description = stringResource(R.string.language_toggle_content_description)
-    Box(
-        modifier = modifier
-            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-            .background(ZnamColors.fadedFill, shape)
-            .border(1.dp, ZnamColors.fadedEdge, shape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = description }
-            .padding(horizontal = 12.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = stringResource(
-                if (showsEnglish) R.string.language_toggle_to_en else R.string.language_toggle_to_bg
-            ),
-            style = znamText(13f, FontWeight.Bold, ZnamColors.label, TextAlign.Center)
-        )
     }
 }
 

@@ -41,11 +41,9 @@ class WelcomeActivity : AppCompatActivity() {
             ZnamTheme {
                 ZnamBackground {
                     HomeContent(
-                        languageIsBulgarian = LocaleHelper.getSavedLanguage(this@WelcomeActivity) == LocaleHelper.LANGUAGE_BG,
                         profile = profile,
                         challengeNameRes = dailyChallengeManager.getTodaysChallengeNameResId(),
                         challengeDone = challengeDone,
-                        onToggleLanguage = this::toggleLanguage,
                         onStart = this::navigateToQuiz,
                         onDailyChallenge = this::startDailyChallenge,
                         onStats = this::navigateToStats
@@ -71,16 +69,6 @@ class WelcomeActivity : AppCompatActivity() {
         }
         profile = loaded?.let { HomeProfile(it.level, it.totalXp, it.currentStreak) }
         challengeDone = completed
-    }
-
-    private fun toggleLanguage() {
-        val nextLanguage = if (LocaleHelper.getSavedLanguage(this) == LocaleHelper.LANGUAGE_BG) {
-            LocaleHelper.LANGUAGE_EN
-        } else {
-            LocaleHelper.LANGUAGE_BG
-        }
-        LocaleHelper.setSavedLanguage(this, nextLanguage)
-        recreate()
     }
 
     private fun startDailyChallenge() {
