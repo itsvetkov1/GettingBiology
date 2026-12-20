@@ -86,6 +86,7 @@ data class QuizUiState(
     val elapsedSeconds: Int = 0,
     val hintState: HintState = HintState(),
     val answerFeedback: AnswerFeedback? = null,  // null = not yet answered
+    val explanation: String? = null,  // for the current question, if there is one
     val isQuizFinished: Boolean = false
 ) {
     val questionCounterText: String
@@ -113,7 +114,7 @@ data class QuizUiState(
  *
  * Responsibilities:
  * - Load questions from Room (filtering previously answered)
- * - Manage quiz progression (next question, score, timer)
+ * - Manage quiz progression (next question on request, score, timer)
  * - Handle hint reveal logic
  * - Track user answers for the result screen
  * - Persist progress to SharedPreferences
@@ -129,12 +130,12 @@ class QuizViewModel(
     private val statsDao: StatsDao? = null,
     private val databaseProvider: DatabaseProvider = DatabaseProvider(application),
     private val gamificationManager: GamificationManager? = null,
-    private val smartSelector: SmartQuestionSelector? = null
+    private val smartSelector: SmartQuestionSelector? = null,
+    private val explanationStore: ExplanationStore? = null
 ) : AndroidViewModel(application) {
 
     companion object {
         const val MAX_QUESTIONS_PER_SESSION = 15
-        const val AUTO_ADVANCE_DELAY_MS = 1500L
         private const val PREFS_NAME = "QuizPrefs"
         private const val KEY_ANSWERED_IDS = "AnsweredQuestionIds"
         private const val KEY_LAST_QUIZ_TYPE = "LAST_QUIZ_TYPE"
@@ -161,7 +162,6 @@ class QuizViewModel(
     private val userAnswers = mutableListOf<String>()
     private val answeredQuestionIds = mutableListOf<Int>()
     private var timerJob: Job? = null
-    private var autoAdvanceJob: Job? = null
     private var totalHintsUsed: Int = 0
     private var isDailyChallenge: Boolean = false
 
@@ -225,6 +225,8 @@ class QuizViewModel(
                     return@launch
                 }
 
+                explanationStore?.load()
+
                 questions = loadedQuestions
                 val totalToShow = minOf(questions.size, MAX_QUESTIONS_PER_SESSION)
 
@@ -239,7 +241,8 @@ class QuizViewModel(
                         totalQuestions = totalToShow,
                         question = questions[0],
                         parsedOptions = questions[0].getParsedOptions(),
-                        hintState = buildHintState(questions[0], 0)
+                        hintState = buildHintState(questions[0], 0),
+                        explanation = explanationStore?.find(questions[0])
                     )
                 }
 
@@ -289,6 +292,9 @@ class QuizViewModel(
 
         val newScore = if (isCorrect) state.score + 1 else state.score
 
+        // The clock stands still until the next question
+        stopTimer()
+
         _uiState.update {
             it.copy(
                 score = newScore,
@@ -299,9 +305,16 @@ class QuizViewModel(
                 )
             )
         }
+    }
 
-        // Schedule auto-advance
-        scheduleAutoAdvance()
+    /**
+     * User tapped "next". Acts only when the current question is answered and the quiz is not
+     * finished, so a double tap neither skips a question nor finishes the quiz twice.
+     */
+    fun nextQuestion() {
+        val state = _uiState.value
+        if (!state.isAnswered || state.isQuizFinished) return
+        advanceToNextQuestion()
     }
 
     /**
@@ -381,14 +394,6 @@ class QuizViewModel(
         timerJob = null
     }
 
-    private fun scheduleAutoAdvance() {
-        autoAdvanceJob?.cancel()
-        autoAdvanceJob = viewModelScope.launch {
-            delay(AUTO_ADVANCE_DELAY_MS)
-            advanceToNextQuestion()
-        }
-    }
-
     private fun advanceToNextQuestion() {
         val state = _uiState.value
         val nextIndex = state.currentQuestionIndex + 1
@@ -405,9 +410,11 @@ class QuizViewModel(
                 question = nextQuestion,
                 parsedOptions = nextQuestion.getParsedOptions(),
                 answerFeedback = null,
-                hintState = buildHintState(nextQuestion, 0)
+                hintState = buildHintState(nextQuestion, 0),
+                explanation = explanationStore?.find(nextQuestion)
             )
         }
+        startTimer()
     }
 
     private fun finishQuiz() {
@@ -474,6 +481,5 @@ class QuizViewModel(
     override fun onCleared() {
         super.onCleared()
         stopTimer()
-        autoAdvanceJob?.cancel()
     }
 }

@@ -4,9 +4,9 @@ import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.core.view.WindowCompat
-import com.znam.app.ui.theme.ZnamTheme
 import com.znam.app.ui.StatsScreen
+import com.znam.app.ui.theme.ZnamTheme
+import com.znam.app.ui.theme.enableZnamEdgeToEdge
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 /**
@@ -22,7 +22,7 @@ class ComposeStatsActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+        enableZnamEdgeToEdge()
 
         setContent {
             ZnamTheme {

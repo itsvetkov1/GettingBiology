@@ -46,6 +46,9 @@ val appModule = module {
 
     single { SmartQuestionSelector(performanceDao = get()) }
 
+    // Explanations shown after an answer
+    single { ExplanationStore(androidContext()) }
+
     // ViewModels
     viewModel {
         StatsViewModel(
@@ -61,7 +64,8 @@ val appModule = module {
             statsDao = get(),
             databaseProvider = get(),
             gamificationManager = get(),
-            smartSelector = get()
+            smartSelector = get(),
+            explanationStore = get()
         )
     }
 }

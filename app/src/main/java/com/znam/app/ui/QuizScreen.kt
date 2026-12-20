@@ -1,16 +1,8 @@
 package com.znam.app.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,89 +12,65 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
-import com.znam.app.R
-import com.znam.app.AnswerFeedback
-import com.znam.app.HintState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.znam.app.GamificationManager
 import com.znam.app.QuizEvent
+import com.znam.app.QuizResults
 import com.znam.app.QuizUiState
 import com.znam.app.QuizViewModel
-import com.znam.app.Question
+import com.znam.app.R
 import com.znam.app.ui.icons.AppIcons
+import com.znam.app.ui.theme.ZnamColors
+import com.znam.app.ui.theme.ZnamFontFamily
 
-import com.airbnb.lottie.compose.LottieAnimation
-import com.airbnb.lottie.compose.LottieCompositionSpec
-import com.airbnb.lottie.compose.LottieConstants
-import com.airbnb.lottie.compose.rememberLottieComposition
-import nl.dionsegijn.konfetti.compose.KonfettiView
-import nl.dionsegijn.konfetti.core.Party
-import nl.dionsegijn.konfetti.core.Position
-import nl.dionsegijn.konfetti.core.emitter.Emitter
-import java.util.concurrent.TimeUnit
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+private const val FOOT_FADE_MS = 200
 
-// Quiz-specific semantic colors  candidates for theme extraction in future Material3 migration
-//  Color constants 
+private val HeaderTitle = TextStyle(
+    fontFamily = ZnamFontFamily,
+    fontWeight = FontWeight.Bold,
+    fontSize = 13.sp,
+    lineHeight = (13 * 1.3f).sp,
+    color = ZnamColors.label
+)
 
-private val CorrectGreen = Color(0xFF2E7D32)
-private val CorrectGreenBg = Color(0xFFC8E6C9)
-private val IncorrectRed = Color(0xFFC62828)
-private val IncorrectRedBg = Color(0xFFFFCDD2)
-private val SelectedBlue = Color(0xFF1E88E5)
-private val SelectedBlueBg = Color(0xFFBBDEFB)
-private val HintTeal = Color(0xFF009688)
-private val DefaultOptionBorder = Color(0xFFBFC8CA)
+private val HeaderMeta = TextStyle(
+    fontFamily = ZnamFontFamily,
+    fontWeight = FontWeight.Normal,
+    fontSize = 13.sp,
+    lineHeight = (13 * 1.3f).sp,
+    color = ZnamColors.label,
+    fontFeatureSettings = "tnum"
+)
 
-//  Main Screen 
-
+/**
+ * The quiz: collects the view model's state and one-shot events and wraps [QuizContent] in the
+ * shared background.
+ */
 @Composable
 fun QuizScreen(
     viewModel: QuizViewModel,
-    onNavigateToResults: (com.znam.app.QuizResults, com.znam.app.GamificationManager.GamificationResult?) -> Unit,
-    onShowInterstitialAd: (com.znam.app.QuizResults, com.znam.app.GamificationManager.GamificationResult?) -> Unit,
+    onNavigateToResults: (QuizResults, GamificationManager.GamificationResult?) -> Unit,
+    onShowInterstitialAd: (QuizResults, GamificationManager.GamificationResult?) -> Unit,
     onNoQuestions: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val event by viewModel.events.collectAsStateWithLifecycle()
 
-    // Handle one-shot events
     LaunchedEffect(event) {
         when (val e = event) {
             is QuizEvent.NavigateToResults -> {
@@ -121,558 +89,172 @@ fun QuizScreen(
         }
     }
 
-    var showKonfetti by remember { mutableStateOf(false) }
-
-    // Trigger konfetti on perfect score navigation event
-    LaunchedEffect(event) {
-        when (val e = event) {
-            is QuizEvent.NavigateToResults -> {
-                if (e.results.score == e.results.questions.size) {
-                    showKonfetti = true
-                }
-            }
-            else -> {}
-        }
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .systemBarsPadding()
-    ) {
+    ZnamBackground {
         if (uiState.isLoading) {
-            LoadingScreen()
+            QuizLoadingContent()
         } else {
             QuizContent(
                 state = uiState,
                 onOptionSelected = viewModel::selectAnswer,
-                onHintRequested = viewModel::requestHint
-            )
-        }
-
-        // Konfetti celebration for perfect score
-        if (showKonfetti) {
-            KonfettiView(
-                modifier = Modifier.fillMaxSize(),
-                parties = listOf(
-                    Party(
-                        emitter = Emitter(duration = 2, TimeUnit.SECONDS).perSecond(80),
-                        position = Position.Relative(0.5, 0.0)
-                    )
-                )
+                onHintRequested = viewModel::requestHint,
+                onNext = viewModel::nextQuestion
             )
         }
     }
 }
 
-//  Loading 
-
+/** The logo and "Зареждане…" in the middle of the screen. */
 @Composable
-private fun LoadingScreen() {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            val composition by rememberLottieComposition(
-                LottieCompositionSpec.RawRes(R.raw.loading_dna)
-            )
-            LottieAnimation(
-                composition = composition,
-                iterations = LottieConstants.IterateForever,
-                modifier = Modifier.size(120.dp)
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = stringResource(R.string.loading),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
-        }
-    }
-}
-
-//  Quiz Content 
-
-@Composable
-private fun QuizContent(
-    state: QuizUiState,
-    onOptionSelected: (Int) -> Unit,
-    onHintRequested: () -> Unit
-) {
-    Scaffold(
-        contentWindowInsets = WindowInsets(0),
-        bottomBar = {
-            QuizBottomBar(
-                scoreText = state.scoreText,
-                timerText = state.timerText
-            )
-        }
-    ) { paddingValues ->
+internal fun QuizLoadingContent(modifier: Modifier = Modifier) {
+    ZnamFrame(modifier) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(horizontal = 16.dp)
-                .verticalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(16.dp))
-
-            //  Header: Counter + Hint button 
-            QuizHeader(
-                counterText = state.questionCounterText,
-                progress = (state.currentQuestionIndex + 1).toFloat() / state.totalQuestions,
-                canShowHint = state.canRequestHint,
-                onHintRequested = onHintRequested
+            ZnamLogo(size = 96.dp)
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = stringResource(R.string.loading),
+                style = TextStyle(
+                    fontFamily = ZnamFontFamily,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 16.sp,
+                    color = ZnamColors.label,
+                    textAlign = TextAlign.Center
+                ),
+                modifier = Modifier.padding(horizontal = 24.dp)
             )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            //  Hint bubbles 
-            HintBubbles(hintState = state.hintState)
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            //  Question card 
-            QuestionCard(questionText = state.question?.questionText ?: "")
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            //  Option buttons 
-            state.parsedOptions.forEachIndexed { index, optionText ->
-                if (optionText.isNotBlank()) {
-                    OptionButton(
-                        text = optionText,
-                        index = index,
-                        feedback = state.answerFeedback,
-                        isAnswered = state.isAnswered,
-                        onSelected = { onOptionSelected(index) }
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }
 
-//  Header 
+/** The whole quiz screen except the shared background: header, body and foot. */
+@Composable
+internal fun QuizContent(
+    state: QuizUiState,
+    onOptionSelected: (Int) -> Unit,
+    onHintRequested: () -> Unit,
+    onNext: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    ZnamFrame(modifier) {
+        QuizHeader(state)
+        QuizBody(
+            state = state,
+            onOptionSelected = onOptionSelected,
+            modifier = Modifier.weight(1f)
+        )
+        QuizFoot(state = state, onHintRequested = onHintRequested, onNext = onNext)
+    }
+}
 
 @Composable
-private fun QuizHeader(
-    counterText: String,
-    progress: Float,
-    canShowHint: Boolean,
-    onHintRequested: () -> Unit
-) {
+private fun QuizHeader(state: QuizUiState) {
+    val classLabel = when (state.quizType) {
+        "class8.db" -> R.string.category_class8
+        "class9.db" -> R.string.category_class9
+        "class10.db" -> R.string.category_class10
+        "db_entrance_exam.db" -> R.string.category_entrance_exam
+        else -> null
+    }
+    val title = if (classLabel == null) {
+        stringResource(R.string.quiz_header_subject)
+    } else {
+        stringResource(R.string.quiz_header_with_class, stringResource(classLabel))
+    }
+    val number = state.currentQuestionIndex + 1
+    val total = state.totalQuestions
+    val progress = stringResource(R.string.quiz_progress_description, number, total)
+
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 24.dp, top = 30.dp, end = 24.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            FitText(text = title, style = HeaderTitle)
+            Spacer(Modifier.height(3.dp))
             Text(
-                text = counterText,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(4.dp),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                text = stringResource(R.string.quiz_meta_format, state.score, total, state.timerText),
+                style = HeaderMeta
             )
         }
-
-        Spacer(modifier = Modifier.width(16.dp))
-
-        // Hint button
-        Surface(
-            onClick = onHintRequested,
-            enabled = canShowHint,
-            shape = CircleShape,
-            color = if (canShowHint)
-                HintTeal.copy(alpha = 0.15f)
-            else
-                MaterialTheme.colorScheme.surface,
-            border = BorderStroke(
-                2.dp,
-                if (canShowHint) HintTeal else DefaultOptionBorder.copy(alpha = 0.4f)
-            ),
-            modifier = Modifier
-                .size(48.dp)
-                .then(if (!canShowHint) Modifier.alpha(0.4f) else Modifier)
+        ProgressRing(
+            fraction = number.toFloat() / total.coerceAtLeast(1),
+            size = 44.dp,
+            strokeWidth = 4.2.dp,
+            modifier = Modifier.clearAndSetSemantics { contentDescription = progress }
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = AppIcons.Lightbulb,
-                    contentDescription = stringResource(R.string.hint_content_description),
-                    tint = if (canShowHint) HintTeal else DefaultOptionBorder.copy(alpha = 0.5f),
-                    modifier = Modifier.size(24.dp)
+            Text(
+                text = number.toString(),
+                style = TextStyle(
+                    fontFamily = ZnamFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = fixedSp(17f),
+                    color = ZnamColors.text
                 )
-            }
-        }
-    }
-}
-
-//  Hint Bubbles 
-
-@Composable
-private fun HintBubbles(hintState: HintState) {
-    AnimatedVisibility(
-        visible = hintState.hint1Visible || hintState.hint2Visible,
-        enter = expandVertically() + fadeIn(),
-        exit = shrinkVertically() + fadeOut()
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            if (hintState.hint1Visible && hintState.hint1Text != null) {
-                HintBubble(text = hintState.hint1Text, index = 1)
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-            if (hintState.hint2Visible && hintState.hint2Text != null) {
-                HintBubble(text = hintState.hint2Text, index = 2)
-            }
-        }
-    }
-}
-
-@Composable
-private fun HintBubble(text: String, index: Int) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = HintTeal.copy(alpha = 0.08f)
-        ),
-        border = BorderStroke(1.dp, HintTeal.copy(alpha = 0.3f)),
-        shape = RoundedCornerShape(12.dp)
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            Icon(
-                imageVector = AppIcons.Lightbulb,
-                contentDescription = null,
-                tint = HintTeal,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }
 }
 
-//  Question Card 
-
+/**
+ * Before the answer the hint pill, after it the green "Напред" pill. Both stay in place, so the
+ * foot keeps its height; they swap with a 0.2 s fade and only the visible one takes taps.
+ */
 @Composable
-private fun QuestionCard(questionText: String) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        shape = RoundedCornerShape(16.dp)
-    ) {
-        Text(
-            text = questionText,
-            modifier = Modifier.padding(24.dp),
-            style = MaterialTheme.typography.headlineSmall,
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-    }
-}
-
-//  Option Button 
-
-@Composable
-private fun OptionButton(
-    text: String,
-    index: Int,
-    feedback: AnswerFeedback?,
-    isAnswered: Boolean,
-    onSelected: () -> Unit
+private fun QuizFoot(
+    state: QuizUiState,
+    onHintRequested: () -> Unit,
+    onNext: () -> Unit
 ) {
-    val (backgroundColor, borderColor, textColor) = resolveOptionColors(
-        index = index,
-        feedback = feedback,
-        isAnswered = isAnswered
-    )
+    val showHint = state.canRequestHint
+    val showNext = state.isAnswered
+    val fade = tween<Float>(FOOT_FADE_MS, easing = LinearEasing)
+    val hintAlpha by animateFloatAsState(if (showHint) 1f else 0f, fade, label = "hintPill")
+    val nextAlpha by animateFloatAsState(if (showNext) 1f else 0f, fade, label = "nextPill")
 
-    val animatedBg by animateColorAsState(
-        targetValue = backgroundColor,
-        animationSpec = tween(300),
-        label = "optionBg"
-    )
-    val animatedBorder by animateColorAsState(
-        targetValue = borderColor,
-        animationSpec = tween(300),
-        label = "optionBorder"
-    )
+    // A pill takes touches only when it is wanted and the fade is over (fully visible).
+    val hintTouchable = showHint && !showNext && hintAlpha >= 1f
+    val nextTouchable = showNext && !showHint && nextAlpha >= 1f
 
-    // Subtle scale pulse on correct answer
-    val scale by animateFloatAsState(
-        targetValue = if (feedback != null && feedback.correctOption == index && feedback.isCorrect) 1.02f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
-        label = "optionScale"
-    )
-
-    val optionStateDescription = when {
-        feedback == null -> "unanswered"
-        feedback.correctOption == index -> "correct"
-        feedback.selectedOption == index && !feedback.isCorrect -> "incorrect"
-        else -> "unanswered"
-    }
-    val feedbackIcon = when {
-        feedback?.correctOption == index -> AppIcons.Check
-        feedback?.selectedOption == index && feedback.isCorrect.not() -> AppIcons.Close
-        else -> null
-    }
-
-    OutlinedButton(
-        onClick = onSelected,
-        enabled = !isAnswered,
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .scale(scale)
-            .semantics { stateDescription = optionStateDescription },
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(
-            width = if (feedback != null && (feedback.selectedOption == index || feedback.correctOption == index)) 2.dp else 1.dp,
-            color = animatedBorder
-        ),
-        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-            containerColor = animatedBg,
-            disabledContainerColor = animatedBg
-        )
+            .padding(start = 24.dp, top = 8.dp, end = 24.dp, bottom = 28.dp)
     ) {
-        Row(
+        ZnamPill(
+            text = stringResource(
+                if (state.hintState.hintsShown == 0) R.string.hint_label else R.string.hint_more_label
+            ),
+            onClick = onHintRequested,
+            style = PillStyle.Quiet,
+            enabled = showHint,
+            touchable = hintTouchable,
+            minHeight = 48.dp,
+            icon = AppIcons.Bulb,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .graphicsLayer { alpha = hintAlpha }
+                .hiddenWhen(!showHint)
+        )
+        ZnamPill(
+            text = stringResource(R.string.next_button),
+            onClick = onNext,
+            style = PillStyle.Primary,
+            enabled = showNext,
+            touchable = nextTouchable,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (feedbackIcon != null) {
-                Icon(
-                    imageVector = feedbackIcon,
-                    contentDescription = optionStateDescription,
-                    tint = textColor,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-            }
-            Text(
-                text = text,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyLarge,
-                color = textColor,
-                textAlign = TextAlign.Start
-            )
-        }
-    }
-}
-
-private data class OptionColors(
-    val background: Color,
-    val border: Color,
-    val text: Color
-)
-
-private fun resolveOptionColors(
-    index: Int,
-    feedback: AnswerFeedback?,
-    isAnswered: Boolean
-): OptionColors {
-    if (feedback == null) {
-        // Default state  not yet answered
-        return OptionColors(
-            background = Color.White,
-            border = DefaultOptionBorder,
-            text = Color.Black
-        )
-    }
-
-    return when {
-        // This is the correct answer
-        feedback.correctOption == index -> OptionColors(
-            background = CorrectGreenBg,
-            border = CorrectGreen,
-            text = CorrectGreen
-        )
-        // This is the selected but wrong answer
-        feedback.selectedOption == index && !feedback.isCorrect -> OptionColors(
-            background = IncorrectRedBg,
-            border = IncorrectRed,
-            text = IncorrectRed
-        )
-        // Unrelated option after answer
-        else -> OptionColors(
-            background = Color.White.copy(alpha = 0.5f),
-            border = DefaultOptionBorder.copy(alpha = 0.5f),
-            text = Color.Black.copy(alpha = 0.5f)
+                .graphicsLayer { alpha = nextAlpha }
+                .hiddenWhen(!showNext)
         )
     }
 }
 
-//  Bottom Bar 
-
-@Composable
-private fun QuizBottomBar(
-    scoreText: String,
-    timerText: String
-) {
-    Surface(
-        color = MaterialTheme.colorScheme.primary,
-        tonalElevation = 8.dp
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Score
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = stringResource(R.string.score_label),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
-                )
-                Text(
-                    text = scoreText,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimary
-                )
-            }
-
-            // Timer
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = AppIcons.Timer,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f),
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = stringResource(R.string.time_label),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
-                    )
-                }
-                Text(
-                    text = timerText,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimary
-                )
-            }
-        }
-    }
-}
-
-
-//  Previews 
-
-@Preview(showBackground = true)
-@Composable
-private fun QuizScreenLoadingPreview() {
-    LoadingScreen()
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun QuizScreenQuestionPreview() {
-    QuizContent(
-        state = previewQuizState(),
-        onOptionSelected = {},
-        onHintRequested = {}
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun QuizScreenCorrectAnswerPreview() {
-    QuizContent(
-        state = previewQuizState(
-            answerFeedback = AnswerFeedback(
-                selectedOption = 0,
-                correctOption = 0,
-                isCorrect = true
-            ),
-            score = 1
-        ),
-        onOptionSelected = {},
-        onHintRequested = {}
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun QuizScreenIncorrectAnswerWithHintsPreview() {
-    QuizContent(
-        state = previewQuizState(
-            answerFeedback = AnswerFeedback(
-                selectedOption = 1,
-                correctOption = 0,
-                isCorrect = false
-            ),
-            hintState = HintState(
-                hint1Text = "     .",
-                hint2Text = "   .",
-                hint1Visible = true,
-                hint2Visible = true,
-                canShowMore = false
-            )
-        ),
-        onOptionSelected = {},
-        onHintRequested = {}
-    )
-}
-
-private fun previewQuizState(
-    answerFeedback: AnswerFeedback? = null,
-    score: Int = 0,
-    hintState: HintState = HintState(
-        hint1Text = "     .",
-        hint1Visible = false,
-        canShowMore = true
-    )
-): QuizUiState {
-    val question = Question(
-        id = 1,
-        questionText = "         ?",
-        options = ";;;",
-        correctAnswer = "",
-        hint1 = "     .",
-        hint2 = "   ."
-    )
-    return QuizUiState(
-        isLoading = false,
-        quizType = "class8.db",
-        currentQuestionIndex = 0,
-        totalQuestions = 15,
-        question = question,
-        parsedOptions = question.getParsedOptions(),
-        score = score,
-        elapsedSeconds = 73,
-        hintState = hintState,
-        answerFeedback = answerFeedback
-    )
-}
+/** Takes the control out of the accessibility tree while it is faded out. */
+private fun Modifier.hiddenWhen(hidden: Boolean): Modifier =
+    if (hidden) clearAndSetSemantics { } else this

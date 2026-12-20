@@ -2,7 +2,10 @@ package com.znam.app.ui.icons
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
@@ -381,4 +384,63 @@ object AppIcons {
         }.build()
     }
 
+    /** Flame, a stroke icon in a 24-unit box. */
+    val Flame: ImageVector by lazy {
+        strokeIcon("Flame") {
+            moveTo(12f, 3f)
+            curveToRelative(1f, 4f, 6f, 6f, 6f, 11f)
+            arcToRelative(6f, 6f, 0f, false, true, -12f, 0f)
+            curveToRelative(0f, -2f, 1f, -3.5f, 2f, -4.5f)
+            curveToRelative(0.5f, 1.5f, 1.5f, 2f, 2f, 2f)
+            curveTo(10f, 8f, 10.5f, 5f, 12f, 3f)
+            close()
+        }
+    }
+
+    /** Lightning bolt, a stroke icon in a 24-unit box. */
+    val Bolt: ImageVector by lazy {
+        strokeIcon("Bolt") {
+            moveTo(13f, 3f)
+            lineTo(5f, 14f)
+            horizontalLineToRelative(6f)
+            lineToRelative(-1f, 7f)
+            lineToRelative(8f, -11f)
+            horizontalLineToRelative(-6f)
+            close()
+        }
+    }
+
+    /** Light bulb, a stroke icon in a 24-unit box. */
+    val Bulb: ImageVector by lazy {
+        strokeIcon("Bulb") {
+            moveTo(9f, 18f)
+            horizontalLineToRelative(6f)
+            moveTo(10f, 21f)
+            horizontalLineToRelative(4f)
+            moveTo(8.5f, 15f)
+            curveTo(7f, 13.7f, 6f, 12f, 6f, 10f)
+            arcToRelative(6f, 6f, 0f, false, true, 12f, 0f)
+            curveToRelative(0f, 2f, -1f, 3.7f, -2.5f, 5f)
+            close()
+        }
+    }
+
+    private fun strokeIcon(
+        name: String,
+        pathBuilder: PathBuilder.() -> Unit
+    ): ImageVector = ImageVector.Builder(
+        name = name,
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).apply {
+        path(
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+            pathBuilder = pathBuilder
+        )
+    }.build()
 }

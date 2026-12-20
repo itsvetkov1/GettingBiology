@@ -7,16 +7,14 @@ import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.lifecycle.lifecycleScope
-import androidx.core.view.WindowCompat
 import com.znam.app.ui.theme.ZnamTheme
+import com.znam.app.ui.theme.enableZnamEdgeToEdge
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.znam.app.ui.QuizScreen
-import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 /**
@@ -37,7 +35,7 @@ class ComposeQuizActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+        enableZnamEdgeToEdge()
 
         val quizType = intent.getStringExtra("QUIZ_TYPE")
             ?: getSharedPreferences("QuizPrefs", MODE_PRIVATE)

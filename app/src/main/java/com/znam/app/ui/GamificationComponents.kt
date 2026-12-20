@@ -1,14 +1,18 @@
 package com.znam.app.ui
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,11 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,7 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -43,10 +42,14 @@ import com.znam.app.R
 import com.znam.app.data.Achievements
 import com.znam.app.data.achievementDescription
 import com.znam.app.data.achievementDisplayName
+import com.znam.app.ui.icons.AppIcons
+import com.znam.app.ui.theme.ZnamColors
+import com.znam.app.ui.theme.znamText
 
 /**
- * Animated XP progress bar showing current level progress.
+ * XP progress bar showing current level progress.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun XpProgressBar(
     totalXp: Int,
@@ -57,25 +60,21 @@ fun XpProgressBar(
     val nextLevelXp = GamificationManager.xpForLevel(level + 1)
     val currentLevelXp = GamificationManager.xpForLevel(level)
 
-    var targetProgress by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(progress) { targetProgress = progress }
-    val animatedProgress by animateFloatAsState(
-        targetValue = targetProgress,
-        animationSpec = tween(durationMillis = 1000),
-        label = "xp_progress"
-    )
+    var shownProgress by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(progress) { shownProgress = progress }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        Row(
+        // The XP text goes to its own line when both do not fit side by side.
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            itemVerticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
+            FitText(
                 text = stringResource(R.string.level_format, level),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
+                style = znamText(16f, FontWeight.Bold, ZnamColors.text),
+                modifier = Modifier.padding(end = 12.dp)
             )
             Text(
                 text = stringResource(
@@ -83,25 +82,16 @@ fun XpProgressBar(
                     totalXp - currentLevelXp,
                     nextLevelXp - currentLevelXp
                 ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = znamText(13f, FontWeight.Normal, ZnamColors.label)
             )
         }
-        Spacer(modifier = Modifier.height(4.dp))
-        LinearProgressIndicator(
-            progress = { animatedProgress },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(8.dp)
-                .clip(RoundedCornerShape(4.dp)),
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant,
-        )
+        Spacer(modifier = Modifier.height(6.dp))
+        ZnamBar(fraction = shownProgress, height = 8.dp)
     }
 }
 
 /**
- * Streak badge — shows current streak with fire icon.
+ * Streak badge — shows current streak with the flame icon.
  */
 @Composable
 fun StreakBadge(
@@ -110,33 +100,23 @@ fun StreakBadge(
 ) {
     if (currentStreak <= 0) return
 
-    Card(
-        modifier = modifier,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer
-        ),
-        shape = RoundedCornerShape(12.dp)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "🔥",  // fire emoji
-                fontSize = 20.sp
+    ZnamPanel(modifier = modifier, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = AppIcons.Flame,
+                contentDescription = null,
+                tint = ZnamColors.mint,
+                modifier = Modifier.size(20.dp)
             )
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(8.dp))
             Column {
                 Text(
                     text = stringResource(R.string.streak_days_format, currentStreak),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                    style = znamText(14f, FontWeight.Bold, ZnamColors.text)
                 )
                 Text(
                     text = stringResource(R.string.streak_label),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.7f)
+                    style = znamText(13f, FontWeight.Normal, ZnamColors.label)
                 )
             }
         }
@@ -154,18 +134,14 @@ fun LevelBadge(
     Box(
         modifier = modifier
             .size(48.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primaryContainer),
+            .background(ZnamColors.badgeFill, CircleShape)
+            .border(1.dp, ZnamColors.badgeEdge, CircleShape),
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = "$level",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-        }
+        Text(
+            text = level.toString(),
+            style = znamText(16f, FontWeight.Bold, ZnamColors.text)
+        )
     }
 }
 
@@ -182,22 +158,13 @@ fun AchievementCard(
     val icon = Achievements.icons[achievementId] ?: "⭐"
     val description = achievementDescription(achievementId)
 
-    Card(
+    ZnamPanel(
         modifier = modifier,
-        colors = CardDefaults.cardColors(
-            containerColor = if (isUnlocked)
-                MaterialTheme.colorScheme.secondaryContainer
-            else
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        ),
-        shape = RoundedCornerShape(12.dp)
+        fill = if (isUnlocked) ZnamColors.cardFill else ZnamColors.fadedFill,
+        edge = if (isUnlocked) ZnamColors.cardEdge else ZnamColors.fadedEdge,
+        contentPadding = PaddingValues(12.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = if (isUnlocked) icon else "🔒",  // lock emoji if locked
                 fontSize = 28.sp,
@@ -208,20 +175,11 @@ fun AchievementCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = name,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isUnlocked)
-                        MaterialTheme.colorScheme.onSecondaryContainer
-                    else
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    style = znamText(14f, FontWeight.Bold, if (isUnlocked) ZnamColors.text else ZnamColors.dim)
                 )
                 Text(
                     text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (isUnlocked)
-                        MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
-                    else
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                    style = znamText(13f, FontWeight.Normal, if (isUnlocked) ZnamColors.label else ZnamColors.dim)
                 )
             }
         }
@@ -236,105 +194,90 @@ fun QuizRewardSummary(
     result: GamificationManager.GamificationResult,
     modifier: Modifier = Modifier
 ) {
+    val visibleState = remember { MutableTransitionState(false).apply { targetState = true } }
     AnimatedVisibility(
-        visible = true,
-        enter = fadeIn(tween(300)) + slideInVertically(tween(400)) { it / 2 }
+        visibleState = visibleState,
+        enter = fadeIn(tween(300, easing = LinearEasing))
     ) {
-        Card(
-            modifier = modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer
-            ),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                // XP earned
+        ZnamPanel(modifier = modifier) {
+            // XP earned
+            Text(
+                text = stringResource(R.string.xp_earned_format, result.xpEarned),
+                style = znamText(24f, FontWeight.Bold, ZnamColors.mint),
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            result.xpBreakdown.forEach { component ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = component.label,
+                        style = znamText(13f, FontWeight.Normal, ZnamColors.label),
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = stringResource(R.string.xp_earned_format, component.amount),
+                        style = znamText(13f, FontWeight.Bold, ZnamColors.text)
+                    )
+                }
+            }
+
+            if (result.xpBreakdown.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+
+            // Level info
+            if (result.leveledUp) {
                 Text(
-                    text = stringResource(R.string.xp_earned_format, result.xpEarned),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                    text = stringResource(R.string.level_up_format, result.newLevel),
+                    style = znamText(16f, FontWeight.Bold, ZnamColors.mint)
                 )
+                Spacer(modifier = Modifier.height(4.dp))
+            }
 
-                Spacer(modifier = Modifier.height(8.dp))
+            // XP progress bar
+            XpProgressBar(totalXp = result.newTotalXp)
 
-                result.xpBreakdown.forEach { component ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = component.label,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                        )
-                        Text(
-                            text = "+${component.amount} XP",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                }
+            Spacer(modifier = Modifier.height(8.dp))
 
-                if (result.xpBreakdown.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
-
-                // Level info
-                if (result.leveledUp) {
-                    Text(
-                        text = stringResource(R.string.level_up_format, result.newLevel),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+            // Streak
+            if (result.currentStreak > 0) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = AppIcons.Flame,
+                        contentDescription = null,
+                        tint = ZnamColors.mint,
+                        modifier = Modifier.size(18.dp)
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
-                }
-
-                // XP progress bar
-                XpProgressBar(totalXp = result.newTotalXp)
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Streak
-                if (result.currentStreak > 0) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(text = "🔥", fontSize = 16.sp)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = stringResource(R.string.day_streak_format, result.currentStreak),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                }
-
-                // New achievements
-                if (result.newAchievements.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = stringResource(R.string.new_achievements_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                        text = stringResource(R.string.day_streak_format, result.currentStreak),
+                        style = znamText(14f, FontWeight.Normal, ZnamColors.text)
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    result.newAchievements.forEach { id ->
-                        val icon = Achievements.icons[id] ?: "⭐"
-                        val name = achievementName(id)
-                        Text(
-                            text = "$icon $name",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
+                }
+            }
+
+            // New achievements
+            if (result.newAchievements.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.new_achievements_title),
+                    style = znamText(14f, FontWeight.Bold, ZnamColors.text)
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                result.newAchievements.forEach { id ->
+                    val icon = Achievements.icons[id] ?: "⭐"
+                    val name = achievementName(id)
+                    Text(
+                        text = "$icon $name",
+                        style = znamText(14f, FontWeight.Normal, ZnamColors.text)
+                    )
                 }
             }
         }

@@ -3,9 +3,12 @@ package com.znam.app
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.widget.Button
+import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.WindowCompat
+import com.znam.app.ui.SelectQuizContent
+import com.znam.app.ui.ZnamBackground
+import com.znam.app.ui.theme.ZnamTheme
+import com.znam.app.ui.theme.enableZnamEdgeToEdge
 
 class SelectQuizActivity : AppCompatActivity() {
     override fun attachBaseContext(newBase: Context) {
@@ -14,20 +17,14 @@ class SelectQuizActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        setContentView(R.layout.activity_select_quiz)
+        enableZnamEdgeToEdge()
 
-        findViewById<Button>(R.id.btnClass8).setOnClickListener {
-            startQuiz("class8.db")
-        }
-        findViewById<Button>(R.id.btnClass9).setOnClickListener {
-            startQuiz("class9.db")
-        }
-        findViewById<Button>(R.id.btnClass10).setOnClickListener {
-            startQuiz("class10.db")
-        }
-        findViewById<Button>(R.id.btnEntranceExam).setOnClickListener {
-            startQuiz("db_entrance_exam.db")
+        setContent {
+            ZnamTheme {
+                ZnamBackground {
+                    SelectQuizContent(onSelect = this::startQuiz)
+                }
+            }
         }
     }
 

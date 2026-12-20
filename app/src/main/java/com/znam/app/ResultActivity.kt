@@ -2,27 +2,24 @@ package com.znam.app
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
-import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
-import android.view.View
-import android.view.ViewGroup
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.TextView
-import android.text.Spannable
-import android.text.SpannableString
-import android.text.style.ForegroundColorSpan
+import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.ui.platform.ComposeView
-import androidx.core.content.ContextCompat
-import androidx.core.view.WindowCompat
-import com.google.android.material.card.MaterialCardView
-import com.znam.app.ui.QuizRewardSummary
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import com.znam.app.ui.ResultContent
+import com.znam.app.ui.ZnamBackground
+import com.znam.app.ui.animationsEnabled
+import com.znam.app.ui.buildResultItems
 import com.znam.app.ui.theme.ZnamTheme
-import java.util.Locale
+import com.znam.app.ui.theme.enableZnamEdgeToEdge
 
 class ResultActivity : AppCompatActivity() {
     override fun attachBaseContext(newBase: Context) {
@@ -31,78 +28,50 @@ class ResultActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        setContentView(R.layout.activity_result)
+        enableZnamEdgeToEdge()
 
         val quizResult = readQuizResult() ?: run {
             Log.e("QuizDebug", "Missing quiz result extra")
             finish()
             return
         }
-        val score = quizResult.score
-        val questions = quizResult.questions
-        val userAnswers = quizResult.userAnswers
-        val elapsedTimeInSeconds = quizResult.elapsedTimeInSeconds
-        val totalQuestions = questions.size.coerceAtMost(QuizViewModel.MAX_QUESTIONS_PER_SESSION)
+        val totalQuestions = quizResult.questions.size.coerceAtMost(QuizViewModel.MAX_QUESTIONS_PER_SESSION)
+        val items = buildResultItems(quizResult.questions, quizResult.userAnswers, totalQuestions)
+        val reward = readGamificationResult()
+        val perfect = totalQuestions > 0 && quizResult.score == totalQuestions
 
-        // Format the elapsed time
-        val minutes = elapsedTimeInSeconds / 60
-        val seconds = elapsedTimeInSeconds % 60
-        val timeString = String.format(Locale.ROOT, "%02d:%02d", minutes, seconds)
+        setContent {
+            ZnamTheme {
+                ZnamBackground {
+                    // The rain plays once: not again after a rotation, not when animations are off.
+                    var rainPlayed by rememberSaveable { mutableStateOf(false) }
+                    val context = LocalContext.current
+                    val rain = remember { !rainPlayed && perfect && animationsEnabled(context) }
+                    LaunchedEffect(Unit) { rainPlayed = true }
 
-        findViewById<TextView>(R.id.result_text_view).apply {
-            val fullText = getString(R.string.result_format, score, totalQuestions)
-            val spannable = SpannableString(fullText)
-            val tealColor = ContextCompat.getColor(this@ResultActivity, R.color.md_theme_light_primary)
-            val scoreStart = fullText.indexOf("$score/$totalQuestions")
-            if (scoreStart != -1) {
-                spannable.setSpan(
-                    ForegroundColorSpan(tealColor),
-                    scoreStart,
-                    fullText.length,
-                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
+                    ResultContent(
+                        score = quizResult.score,
+                        total = totalQuestions,
+                        elapsedSeconds = quizResult.elapsedTimeInSeconds,
+                        items = items,
+                        reward = reward,
+                        confetti = rain,
+                        onNewTest = this@ResultActivity::startNewTest
+                    )
+                }
             }
-            text = spannable
-            alpha = 0f
-            animate().alpha(1f).setDuration(1000).start()
-        }
-
-        findViewById<TextView>(R.id.time_text_view).apply {
-            text = getString(R.string.time_format, timeString)
-            alpha = 0f
-            animate().alpha(1f).setDuration(1000).start()
-        }
-
-        // Gamification summary
-        setupGamificationView()
-
-        val questionsLayout = findViewById<LinearLayout>(R.id.questions_layout)
-
-        questions.forEachIndexed { index, question ->
-            if (index < totalQuestions) {
-                val userAnswer = userAnswers.getOrNull(index) ?: SKIPPED_ANSWER
-                Log.d("QuizDebug", "Displaying Question ${index + 1}: Correct Answer: ${question.correctAnswer}, User Answer: $userAnswer")
-                questionsLayout.addView(createQuestionView(questionsLayout, question, userAnswer))
-            }
-        }
-
-        findViewById<Button>(R.id.restart_quiz_button).setOnClickListener {
-            startActivity(Intent(this, SelectQuizActivity::class.java))
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
-            finish()
         }
     }
 
-    private fun setupGamificationView() {
-        val composeView = findViewById<ComposeView>(R.id.gamification_compose_view)
-        val xpEarned = intent.getIntExtra(EXTRA_XP_EARNED, -1)
+    private fun startNewTest() {
+        startActivity(Intent(this, SelectQuizActivity::class.java))
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+        finish()
+    }
 
-        if (xpEarned < 0) {
-            // No gamification data — hide the view
-            composeView.visibility = View.GONE
-            return
-        }
+    private fun readGamificationResult(): GamificationManager.GamificationResult? {
+        val xpEarned = intent.getIntExtra(EXTRA_XP_EARNED, -1)
+        if (xpEarned < 0) return null
 
         val newTotalXp = intent.getIntExtra(EXTRA_NEW_TOTAL_XP, 0)
         val oldLevel = intent.getIntExtra(EXTRA_OLD_LEVEL, 1)
@@ -116,7 +85,7 @@ class ResultActivity : AppCompatActivity() {
             GamificationManager.XpComponent(label = label, amount = amount)
         }
 
-        val gamResult = GamificationManager.GamificationResult(
+        return GamificationManager.GamificationResult(
             xpEarned = xpEarned,
             newTotalXp = newTotalXp,
             oldLevel = oldLevel,
@@ -126,12 +95,6 @@ class ResultActivity : AppCompatActivity() {
             newAchievements = newAchievements,
             xpBreakdown = xpBreakdown
         )
-
-        composeView.setContent {
-            ZnamTheme {
-                QuizRewardSummary(result = gamResult)
-            }
-        }
     }
 
     private fun readQuizResult(): QuizResult? {
@@ -154,31 +117,5 @@ class ResultActivity : AppCompatActivity() {
         const val EXTRA_NEW_ACHIEVEMENTS = "com.znam.app.EXTRA_NEW_ACHIEVEMENTS"
         const val EXTRA_XP_BREAKDOWN_LABELS = "com.znam.app.EXTRA_XP_BREAKDOWN_LABELS"
         const val EXTRA_XP_BREAKDOWN_AMOUNTS = "com.znam.app.EXTRA_XP_BREAKDOWN_AMOUNTS"
-    }
-
-    private fun createQuestionView(parent: ViewGroup, question: Question, userAnswer: String?): View {
-        val view = layoutInflater.inflate(R.layout.item_question_result, parent, false)
-
-        val questionTextView = view.findViewById<TextView>(R.id.tv_question_text)
-        val correctAnswerTextView = view.findViewById<TextView>(R.id.tv_correct_answer)
-        val userAnswerTextView = view.findViewById<TextView>(R.id.tv_user_answer)
-
-        questionTextView.text = question.questionText
-        correctAnswerTextView.text = getString(R.string.correct_answer_format, question.correctAnswer)
-
-        val isCorrect = userAnswer?.trim()?.equals(question.correctAnswer.trim(), ignoreCase = true) == true
-
-        if (!isCorrect) {
-            userAnswerTextView.visibility = View.VISIBLE
-            userAnswerTextView.text = if (userAnswer == SKIPPED_ANSWER) {
-                getString(R.string.skipped_answer)
-            } else {
-                getString(R.string.your_answer_format, userAnswer)
-            }
-        } else {
-            userAnswerTextView.visibility = View.GONE
-        }
-
-        return view
     }
 }

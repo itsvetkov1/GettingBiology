@@ -1,45 +1,47 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Theme.GettingBiology" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Primary brand color. -->
-        <item name="colorPrimary">@color/md_theme_light_primary</item>
-        <item name="colorOnPrimary">@color/md_theme_light_onPrimary</item>
-        <item name="colorPrimaryContainer">@color/md_theme_light_primaryContainer</item>
-        <item name="colorOnPrimaryContainer">@color/md_theme_light_onPrimaryContainer</item>
-        <!-- Secondary brand color. -->
-        <item name="colorSecondary">@color/md_theme_light_secondary</item>
-        <item name="colorOnSecondary">@color/md_theme_light_onSecondary</item>
-        <item name="colorSecondaryContainer">@color/md_theme_light_secondaryContainer</item>
-        <item name="colorOnSecondaryContainer">@color/md_theme_light_onSecondaryContainer</item>
-        <!-- Tertiary brand color. -->
-        <item name="colorTertiary">@color/md_theme_light_tertiary</item>
-        <item name="colorOnTertiary">@color/md_theme_light_onTertiary</item>
-        <item name="colorTertiaryContainer">@color/md_theme_light_tertiaryContainer</item>
-        <item name="colorOnTertiaryContainer">@color/md_theme_light_onTertiaryContainer</item>
-        <!-- Status bar color. -->
-        <item name="android:statusBarColor">?attr/colorPrimary</item>
-        
-        <!-- Other colors -->
-        <item name="colorError">@color/md_theme_light_error</item>
-        <item name="colorOnError">@color/md_theme_light_onError</item>
-        <item name="colorErrorContainer">@color/md_theme_light_errorContainer</item>
-        <item name="colorOnErrorContainer">@color/md_theme_light_onErrorContainer</item>
-        <item name="android:colorBackground">@color/md_theme_light_background</item>
-        <item name="colorOnBackground">@color/md_theme_light_onBackground</item>
-        <item name="colorSurface">@color/md_theme_light_surface</item>
-        <item name="colorOnSurface">@color/md_theme_light_onSurface</item>
-        <item name="colorSurfaceVariant">@color/md_theme_light_surfaceVariant</item>
-        <item name="colorOnSurfaceVariant">@color/md_theme_light_onSurfaceVariant</item>
-        <item name="colorOutline">@color/md_theme_light_outline</item>
-        <item name="colorSurfaceContainer">@color/md_theme_light_surface</item> <!-- Fallback if container not available -->
+    <!-- The one dark look of the app; the splash colour for Android 12+ is added in values-v31. -->
+    <style name="Base.Theme.GettingBiology" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/znam_arc</item>
+        <item name="colorOnPrimary">@color/znam_bg_bottom</item>
+        <item name="colorPrimaryContainer">@color/znam_badge_fill</item>
+        <item name="colorOnPrimaryContainer">@color/znam_text</item>
+        <item name="colorSecondary">@color/znam_mint</item>
+        <item name="colorOnSecondary">@color/znam_bg_bottom</item>
+        <item name="colorSecondaryContainer">@color/znam_pill_fill</item>
+        <item name="colorOnSecondaryContainer">@color/znam_text</item>
+        <item name="colorTertiary">@color/znam_badge_edge</item>
+        <item name="colorOnTertiary">@color/znam_bg_bottom</item>
+        <item name="colorTertiaryContainer">@color/znam_badge_fill</item>
+        <item name="colorOnTertiaryContainer">@color/znam_text</item>
 
-        <!-- Customize your theme here. -->
+        <item name="colorError">@color/znam_wrong_edge</item>
+        <item name="colorOnError">@color/znam_wrong_badge</item>
+        <item name="colorErrorContainer">@color/znam_wrong_fill</item>
+        <item name="colorOnErrorContainer">@color/znam_text</item>
+        <item name="android:colorBackground">@color/znam_bg_bottom</item>
+        <item name="colorOnBackground">@color/znam_text</item>
+        <item name="colorSurface">@color/znam_bg_bottom</item>
+        <item name="colorOnSurface">@color/znam_text</item>
+        <item name="colorSurfaceVariant">@color/znam_track</item>
+        <item name="colorOnSurfaceVariant">@color/znam_label</item>
+        <item name="colorOutline">@color/znam_card_edge</item>
+        <item name="colorSurfaceContainer">@color/znam_card_fill</item>
+
+        <!-- Gradient from the first frame, so there is no white flash at start. -->
+        <item name="android:windowBackground">@drawable/bg_window</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+
         <item name="textAppearanceLabelLarge">@style/TextAppearance.Material3.LabelLarge</item>
         <item name="textAppearanceHeadlineSmall">@style/TextAppearance.Material3.HeadlineSmall</item>
         <item name="textAppearanceLabelMedium">@style/TextAppearance.Material3.LabelMedium</item>
         <item name="textAppearanceTitleLarge">@style/TextAppearance.Material3.TitleLarge</item>
         <item name="textAppearanceHeadlineMedium">@style/TextAppearance.Material3.HeadlineMedium</item>
     </style>
+
+    <style name="Theme.GettingBiology" parent="Base.Theme.GettingBiology" />
 
     <style name="ShapeAppearance.TopRounded" parent="">
         <item name="cornerFamily">rounded</item>

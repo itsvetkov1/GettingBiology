@@ -99,4 +99,21 @@
     <color name="md_theme_dark_outlineVariant">#3F484A</color>
     <color name="md_theme_dark_scrim">#000000</color>
 
+    <!-- ЗНАМ ЛИ? palette (see ui/theme/ZnamColors.kt); the theme maps its colour items to these -->
+    <color name="znam_bg_top">#062630</color>
+    <color name="znam_bg_bottom">#031420</color>
+    <color name="znam_text">#FFFFFF</color>
+    <color name="znam_label">#C4D8E0</color>
+    <color name="znam_mint">#7EE8A8</color>
+    <color name="znam_arc">#60E2C8</color>
+    <color name="znam_track">#18424A</color>
+    <color name="znam_card_fill">#082C36</color>
+    <color name="znam_card_edge">#48A2A8</color>
+    <color name="znam_badge_fill">#144E5A</color>
+    <color name="znam_badge_edge">#70CACA</color>
+    <color name="znam_pill_fill">#106E40</color>
+    <color name="znam_wrong_fill">#74303A</color>
+    <color name="znam_wrong_edge">#EBA0A6</color>
+    <color name="znam_wrong_badge">#56222B</color>
+
 </resources>
