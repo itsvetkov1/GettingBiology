@@ -1,5 +1,6 @@
 package com.znam.app.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -26,11 +27,12 @@ private const val PULSE_PERIOD_SECONDS = 2.4
 internal fun ZnamLogo(
     size: Dp,
     modifier: Modifier = Modifier,
-    contentDescription: String? = null
+    contentDescription: String? = null,
+    @DrawableRes image: Int = R.drawable.logo
 ) {
     val time = LocalCellTime.current
     Image(
-        painter = painterResource(R.drawable.logo),
+        painter = painterResource(image),
         contentDescription = contentDescription,
         contentScale = ContentScale.Crop,
         modifier = modifier

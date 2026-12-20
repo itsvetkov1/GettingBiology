@@ -14,6 +14,7 @@ import com.znam.app.AnswerFeedback
 import com.znam.app.ComposeStatsActivity
 import com.znam.app.GamificationManager
 import com.znam.app.HintState
+import com.znam.app.LocaleHelper
 import com.znam.app.Question
 import com.znam.app.QuizUiState
 import com.znam.app.R
@@ -38,7 +39,7 @@ import org.robolectric.shadows.ShadowChoreographer
 import java.time.Duration
 
 /**
- * On every screen, at 100 %, 130 % and 200 % font size and on a 320 dp and a 360 dp wide screen:
+ * In both languages, on every screen, at 100 %, 130 % and 200 % font size and on a 320 dp and a 360 dp wide screen:
  * no text is cut, none is missing, and no word is split in the middle without a hyphen.
  *
  * One test method on purpose: Compose's main dispatcher is static and belongs to the looper of
@@ -113,14 +114,17 @@ class TextFitsTest {
         val counts = HashMap<String, Int>()
         ShadowChoreographer.setPaused(true)
         ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
-        for ((width, height) in listOf(360 to 800, 320 to 640)) {
-            for (font in listOf(1f, 1.3f, 2f)) {
-                for ((name, content) in screens) {
-                    val where = "$name, $width dp, font $font"
-                    val seen = inspect(where, width, height, font, content, faults)
-                    // A text that got no room at all is missing from the tree, so the number must not change.
-                    val expected = counts.getOrPut(name) { seen }
-                    if (seen != expected || seen == 0) faults.add("$where: $seen texts instead of $expected")
+        for (language in listOf("bg", "en")) {
+            counts.clear()
+            for ((width, height) in listOf(360 to 800, 320 to 640)) {
+                for (font in listOf(1f, 1.3f, 2f)) {
+                    for ((name, content) in screens) {
+                        val where = "$language, $name, $width dp, font $font"
+                        val seen = inspect(where, language, width, height, font, content, faults)
+                        // A text that got no room at all is missing from the tree, so the number must not change.
+                        val expected = counts.getOrPut(name) { seen }
+                        if (seen != expected || seen == 0) faults.add("$where: $seen texts instead of $expected")
+                    }
                 }
             }
         }
@@ -128,14 +132,18 @@ class TextFitsTest {
     }
 
     private fun inspect(
-        where: String, width: Int, height: Int, font: Float, content: @Composable () -> Unit, faults: MutableList<String>
+        where: String, language: String, width: Int, height: Int, font: Float, content: @Composable () -> Unit, faults: MutableList<String>
     ): Int {
-        RuntimeEnvironment.setQualifiers("bg-w${width}dp-h${height}dp-port-xhdpi")
+        RuntimeEnvironment.setQualifiers("$language-w${width}dp-h${height}dp-port-xhdpi")
         RuntimeEnvironment.setFontScale(font)
+        // The activities take the language from the app's own setting, not from the system.
+        LocaleHelper.setSavedLanguage(RuntimeEnvironment.getApplication(), language)
         val controller = Robolectric.buildActivity(ComposeStatsActivity::class.java).setup()
         val activity = controller.get()
         activity.setContent { ZnamTheme { ZnamBackground { content() } } }
         repeat(40) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16)) }
+
+        assertEquals(language, activity.resources.configuration.locales[0].language)
 
         var seen = 0
         fun visit(node: SemanticsNode) {

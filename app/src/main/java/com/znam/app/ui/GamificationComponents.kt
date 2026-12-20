@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -111,7 +112,7 @@ fun StreakBadge(
             Spacer(modifier = Modifier.width(8.dp))
             Column {
                 Text(
-                    text = stringResource(R.string.streak_days_format, currentStreak),
+                    text = pluralStringResource(R.plurals.streak_days_format, currentStreak, currentStreak),
                     style = znamText(14f, FontWeight.Bold, ZnamColors.text)
                 )
                 Text(
@@ -216,7 +217,7 @@ fun QuizRewardSummary(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = component.label,
+                        text = xpLabel(component.label),
                         style = znamText(13f, FontWeight.Normal, ZnamColors.label),
                         modifier = Modifier.weight(1f)
                     )
@@ -257,7 +258,7 @@ fun QuizRewardSummary(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = stringResource(R.string.day_streak_format, result.currentStreak),
+                        text = pluralStringResource(R.plurals.day_streak_format, result.currentStreak, result.currentStreak),
                         style = znamText(14f, FontWeight.Normal, ZnamColors.text)
                     )
                 }
@@ -284,6 +285,21 @@ fun QuizRewardSummary(
     }
 }
 
+
+/** Maps an XP label, which is a key set by GamificationManager, to its text; unknown labels show as they are. */
+@Composable
+private fun xpLabel(label: String): String {
+    val id = when (label) {
+        "Correct answers" -> R.string.xp_label_correct_answers
+        "Perfect score" -> R.string.xp_label_perfect_score
+        "No hints" -> R.string.xp_label_no_hints
+        "Speed bonus" -> R.string.xp_label_speed_bonus
+        "Daily challenge" -> R.string.xp_label_daily_challenge
+        "Streak bonus" -> R.string.xp_label_streak_bonus
+        else -> return label
+    }
+    return stringResource(id)
+}
 
 @Composable
 private fun achievementName(achievementId: String): String {

@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -140,6 +141,7 @@ private fun LogoGroup(profile: HomeProfile?, modifier: Modifier = Modifier) {
     ) {
         ZnamLogo(
             size = 148.dp,
+            image = R.drawable.logo_mark,
             contentDescription = stringResource(R.string.app_logo_description)
         )
         Text(
@@ -176,7 +178,7 @@ private fun ProfileRow(profile: HomeProfile) {
             style = znamText(14f, FontWeight.Normal, ZnamColors.label, TextAlign.Center)
         )
         if (profile.currentStreak > 0) {
-            val streak = stringResource(R.string.day_streak_format, profile.currentStreak)
+            val streak = pluralStringResource(R.plurals.day_streak_format, profile.currentStreak, profile.currentStreak)
             Row(
                 modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = streak },
                 horizontalArrangement = Arrangement.spacedBy(6.dp),

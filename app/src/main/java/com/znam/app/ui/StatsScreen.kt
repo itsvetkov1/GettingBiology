@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -694,7 +695,7 @@ private fun formatTimeAgo(timestampMillis: Long): String {
         diffMinutes < 1 -> stringResource(R.string.time_just_now)
         diffMinutes < 60 -> stringResource(R.string.time_minutes_ago, diffMinutes)
         diffHours < 24 -> stringResource(R.string.time_hours_ago, diffHours)
-        diffDays < 7 -> stringResource(R.string.time_days_ago, diffDays)
+        diffDays < 7 -> pluralStringResource(R.plurals.time_days_ago, diffDays.toInt(), diffDays)
         else -> {
             val formatter = java.text.SimpleDateFormat("dd.MM", java.util.Locale.getDefault())
             formatter.format(java.util.Date(timestampMillis))
