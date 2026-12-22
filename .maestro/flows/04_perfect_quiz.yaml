@@ -50,17 +50,7 @@ appId: com.znam.app.debug
 - extendedWaitUntil:
     visible: "Избери тест"
     timeout: 10000
-# The first "Избери тест" is still under the new one (the app starts a second one), so Back may
-# need pressing twice.
 - pressKey: Back
-- extendedWaitUntil:
-    visible: "(Започни|Избери тест)"
-    timeout: 10000
-- runFlow:
-    when:
-      visible: "Избери тест"
-    commands:
-      - pressKey: Back
 - extendedWaitUntil:
     visible: "Започни"
     timeout: 10000

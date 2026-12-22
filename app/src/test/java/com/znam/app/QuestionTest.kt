@@ -33,6 +33,21 @@ class QuestionTest {
     }
 
     @Test
+    fun getParsedOptions_removesStrayLineBreaks() {
+        val question = Question(1, "Text", "Организъм\n\n, култивиран в лабораторни условия", "A")
+        assertEquals(listOf("Организъм, култивиран в лабораторни условия"), question.getParsedOptions())
+    }
+
+    @Test
+    fun getParsedOptions_keepsOrdinaryOptions() {
+        val question = Question(1, "Text", "Клетка, тъкан и орган;ДНК (двойна спирала);5,5 %", "A")
+        assertEquals(
+            listOf("Клетка, тъкан и орган", "ДНК (двойна спирала)", "5,5 %"),
+            question.getParsedOptions()
+        )
+    }
+
+    @Test
     fun hasHints_returnsCorrectValue() {
         val noHints = Question(1, "Text", "A;B", "A")
         assertFalse(noHints.hasHints())

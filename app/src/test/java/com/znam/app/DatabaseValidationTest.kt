@@ -66,6 +66,11 @@ class DatabaseValidationTest {
                 if (!hasCorrectAnswer) {
                     errors.add("[$dbName] Question ID ${question.id}: Correct answer '$correctAnswer' not found in options $options")
                 }
+
+                // 5. Check for stray line breaks and spaces in the options
+                if (options.any { '\n' in it || '\r' in it || "  " in it || " ," in it }) {
+                    errors.add("[$dbName] Question ID ${question.id}: Stray whitespace in options $options")
+                }
             }
         } catch (e: Exception) {
             errors.add("[$dbName] Failed to read database: ${e.message}")

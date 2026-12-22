@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.znam.app.GamificationManager
 import com.znam.app.QuizEvent
@@ -169,6 +170,8 @@ private fun QuizHeader(state: QuizUiState) {
 
     Row(
         modifier = Modifier
+            // Above the body: a card's 48 dp touch area must not cover the score line.
+            .zIndex(1f)
             .fillMaxWidth()
             .padding(start = 24.dp, top = 30.dp, end = 24.dp),
         horizontalArrangement = Arrangement.SpaceBetween,

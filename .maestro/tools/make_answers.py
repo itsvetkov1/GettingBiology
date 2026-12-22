@@ -32,10 +32,11 @@ def normalise(text):
 
 
 def parsed_options(options):
-    """Same as Question.getParsedOptions: split on ';', trim, drop empties and repeats."""
+    """Same as Question.getParsedOptions: split on ';', make a whitespace run one space, drop a space
+    before a comma, trim, drop empties and repeats."""
     result = []
     for part in options.split(";"):
-        part = part.strip()
+        part = re.sub(r"\s+", " ", part).replace(" ,", ",").strip()
         if part and part not in result:
             result.append(part)
     return result

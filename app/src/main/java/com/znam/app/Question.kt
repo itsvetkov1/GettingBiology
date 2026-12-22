@@ -37,12 +37,17 @@ data class Question(
     }
 
     fun getParsedOptions(): List<String> {
-        return options.split(";").map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        return options.split(";")
+            .map { it.replace(WHITESPACE_RUN, " ").replace(" ,", ",").trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
     }
 
     fun hasHints(): Boolean = !hint1.isNullOrBlank()
 
     companion object CREATOR : Parcelable.Creator<Question> {
+        private val WHITESPACE_RUN = Regex("\\s+")
+
         override fun createFromParcel(parcel: Parcel): Question {
             return Question(parcel)
         }

@@ -64,7 +64,11 @@ class ResultActivity : AppCompatActivity() {
     }
 
     private fun startNewTest() {
-        startActivity(Intent(this, SelectQuizActivity::class.java))
+        // Returns to the "Избери тест" screen already open underneath, instead of starting a second one.
+        startActivity(
+            Intent(this, SelectQuizActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        )
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
         finish()
     }

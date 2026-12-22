@@ -18,6 +18,25 @@ onFlowComplete:
     timeout: 10000
 - assertVisible: "Въпрос 1 от 15"
 - assertVisible: "Точки 1 / 15 · .*"
+# The score line stays readable while the page moves under the header. First to the end, because a question
+# without an explanation starts at the top; then back in steps of about 45 px, smaller than the 80 px in
+# which the line was once lost, over a way longer than one card.
+- repeat:
+    times: 2
+    commands:
+      - swipe:
+          start: 50%, 65%
+          end: 50%, 25%
+          duration: 400
+- repeat:
+    times: 8
+    commands:
+      - assertVisible: "Точки 1 / 15 · .*"
+      - swipe:
+          start: 50%, 50%
+          end: 50%, 56%
+          duration: 900
+- assertVisible: "Точки 1 / 15 · .*"
 - takeScreenshot: 07_landscape
 - setOrientation: PORTRAIT
 - extendedWaitUntil:

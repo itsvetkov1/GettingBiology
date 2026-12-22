@@ -53,8 +53,6 @@ After a change to a question database run `python .maestro/tools/make_answers.py
 - A "not responding" on an emulator can come from the emulator's own graphics (the main thread waits in
   `syncAndDrawFrame`): run that flow again, and take it seriously when it repeats or happens on a real phone.
 - A run erases the data of `com.znam.app.debug` on the phone it uses; the store app is not touched.
-- Flow 04 presses Back twice because „Нов тест“ opens a second „Избери тест“ on top of the first: a small
-  flaw of the app, not of the test.
 
 ## What it cannot see
 - Looks: colours, spacing, clipped text, fades. Only texts and descriptions are read, so a wrong
