@@ -1,0 +1,142 @@
+# Reward card of the results screen: every amount tied to its own line.
+# In:  output.rewardLabels  the lines that apply, in the order of the app, without the speed bonus
+#      output.rewardAmounts their amounts (numbers), e.g. [150, 50, 25, 5]
+# Out: output.total (the total of the card), output.speed (0 or 30, the speed line is optional).
+# `rightOf` does not compare rows, so the amounts are read top to bottom (the first is the total) and
+# the whole list is compared with the expected one, with and without the speed line. The labels come
+# in a fixed order (GamificationManager.kt), so the order ties an amount to its label. Seven lines at
+# most exist (total + six), the eighth read finds "no further amount".
+# At 12/15 (flow 05) the bonus labels ("Без грешка", "Без подсказки") are absent anyway: there the
+# absence of those labels proves nothing.
+appId: com.znam.app.debug
+---
+- runScript:
+    file: ../js/reward.js
+    env:
+      MODE: start
+- runFlow:
+    when:
+      visible:
+        text: "\\+\\d+ XP"
+        index: 0
+    commands:
+      - copyTextFrom:
+          text: "\\+\\d+ XP"
+          index: 0
+      - runScript:
+          file: ../js/reward.js
+          env:
+            MODE: read
+- runFlow:
+    when:
+      visible:
+        text: "\\+\\d+ XP"
+        index: 1
+    commands:
+      - copyTextFrom:
+          text: "\\+\\d+ XP"
+          index: 1
+      - runScript:
+          file: ../js/reward.js
+          env:
+            MODE: read
+- runFlow:
+    when:
+      visible:
+        text: "\\+\\d+ XP"
+        index: 2
+    commands:
+      - copyTextFrom:
+          text: "\\+\\d+ XP"
+          index: 2
+      - runScript:
+          file: ../js/reward.js
+          env:
+            MODE: read
+- runFlow:
+    when:
+      visible:
+        text: "\\+\\d+ XP"
+        index: 3
+    commands:
+      - copyTextFrom:
+          text: "\\+\\d+ XP"
+          index: 3
+      - runScript:
+          file: ../js/reward.js
+          env:
+            MODE: read
+- runFlow:
+    when:
+      visible:
+        text: "\\+\\d+ XP"
+        index: 4
+    commands:
+      - copyTextFrom:
+          text: "\\+\\d+ XP"
+          index: 4
+      - runScript:
+          file: ../js/reward.js
+          env:
+            MODE: read
+- runFlow:
+    when:
+      visible:
+        text: "\\+\\d+ XP"
+        index: 5
+    commands:
+      - copyTextFrom:
+          text: "\\+\\d+ XP"
+          index: 5
+      - runScript:
+          file: ../js/reward.js
+          env:
+            MODE: read
+- runFlow:
+    when:
+      visible:
+        text: "\\+\\d+ XP"
+        index: 6
+    commands:
+      - copyTextFrom:
+          text: "\\+\\d+ XP"
+          index: 6
+      - runScript:
+          file: ../js/reward.js
+          env:
+            MODE: read
+- runFlow:
+    when:
+      visible:
+        text: "\\+\\d+ XP"
+        index: 7
+    commands:
+      - copyTextFrom:
+          text: "\\+\\d+ XP"
+          index: 7
+      - runScript:
+          file: ../js/reward.js
+          env:
+            MODE: read
+- runScript:
+    file: ../js/reward.js
+    env:
+      MODE: check
+# Each expected label is visible, each other one is not.
+- repeat:
+    times: 6
+    commands:
+      - runScript:
+          file: ../js/reward.js
+          env:
+            MODE: label
+      - runFlow:
+          when:
+            true: ${output.labelWanted}
+          commands:
+            - assertVisible: "${output.labelText}"
+      - runFlow:
+          when:
+            true: ${!output.labelWanted}
+          commands:
+            - assertNotVisible: "${output.labelText}"

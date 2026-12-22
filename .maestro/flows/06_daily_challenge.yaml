@@ -1,0 +1,41 @@
+appId: com.znam.app.debug
+---
+- runFlow: ../sub/start.yaml
+# The name of today's challenge tells the database.
+- copyTextFrom:
+    text: "(Предизвикателство за 9\\. клас|Предизвикателство за 10\\. клас|Кандидатстудентско предизвикателство)"
+- runScript: ../js/daily.js
+- takeScreenshot: 06_home
+- tapOn: "(Предизвикателство за 9\\. клас|Предизвикателство за 10\\. клас|Кандидатстудентско предизвикателство)"
+- extendedWaitUntil:
+    visible: "Биология · ${output.choice}"
+    timeout: 20000
+- runFlow: ../sub/quiz.yaml
+
+- assertVisible: "Резултат: 15/15"
+- takeScreenshot: 06_results
+- evalScript: ${output.rewardLabels = ['Верни отговори', 'Без грешка', 'Без подсказки', 'Дневно предизвикателство', 'Бонус за поредица']}
+- evalScript: ${output.rewardAmounts = [150, 50, 25, 50, 5]}
+- runFlow: ../sub/check_reward.yaml
+- evalScript: ${output.xp = output.total}
+
+# Back from the results is Home (the quiz screen has closed itself).
+- pressKey: Back
+- extendedWaitUntil:
+    visible: ".* \\(готово\\)"
+    timeout: 10000
+- assertVisible: "${output.xp} XP"
+- takeScreenshot: 06_home_done
+
+# A done challenge opens no quiz.
+- tapOn:
+    text: ".* \\(готово\\)"
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: "Въпрос \\d+ от 15"
+    timeout: 3000
+    optional: true
+- assertNotVisible: "Въпрос \\d+ от 15"
+- assertNotVisible: "Зареждане…"
+- assertVisible: "Започни"
+- assertVisible: ".* \\(готово\\)"

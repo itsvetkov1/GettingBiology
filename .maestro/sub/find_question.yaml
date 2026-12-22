@@ -1,0 +1,19 @@
+# Waits for question output.n, reads it and finds the right letter (output.letter) in answers.js.
+# After "Напред" the ring changes at once but the page still shows the old question for 0.2 s, so
+# the question is copied again while it is unknown or the same as the last one answered.
+appId: com.znam.app.debug
+---
+- extendedWaitUntil:
+    visible: "Въпрос ${output.n} от 15"
+    timeout: 15000
+- runScript: ../js/begin_answer.js
+- repeat:
+    times: 10
+    while:
+      true: ${!output.found}
+    commands:
+      - copyTextFrom:
+          text: "(?s).{12,}"
+          below: "Точки .*"
+          index: 0
+      - runScript: ../js/lookup.js

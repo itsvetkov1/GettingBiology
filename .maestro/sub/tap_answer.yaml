@@ -1,0 +1,53 @@
+# Second half of answer.yaml: optional hints, the card, and the checks that it counted.
+appId: com.znam.app.debug
+---
+- runFlow:
+    when:
+      true: ${output.hints >= 1}
+    commands:
+      - tapOn:
+          text: "Подсказка"
+          retryTapIfNoChange: false
+      - assertVisible: "Подсказка 1 / .*"
+- runFlow:
+    when:
+      true: ${output.hints >= 2}
+    commands:
+      - tapOn:
+          text: "Още една подсказка"
+          retryTapIfNoChange: false
+      - assertVisible: "Подсказка 2 / 2"
+# A wrong answer is remembered (question, the text of the card to tap and of the right card, letters
+# removed) for the results list. The right card is scrolled to first, the wrong one last (it is tapped).
+- runFlow:
+    when:
+      true: ${output.want == 'wrong'}
+    commands:
+      - evalScript: ${output.target = '(?s)' + output.letter + '\\. .*'}
+      - runFlow: scroll_to.yaml
+      - copyTextFrom:
+          text: "${output.target}"
+      - runScript:
+          file: ../js/remember_wrong.js
+          env:
+            MODE: right
+- evalScript: ${output.target = output.cardRegex}
+- runFlow: scroll_to.yaml
+- runFlow:
+    when:
+      true: ${output.want == 'wrong'}
+    commands:
+      - copyTextFrom:
+          text: "${output.cardRegex}"
+      - runScript:
+          file: ../js/remember_wrong.js
+          env:
+            MODE: wrong
+- tapOn:
+    text: "${output.cardRegex}"
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: "Напред"
+    timeout: 5000
+- assertVisible: "Точки ${output.expected} / 15 · .*"
+- runScript: ../js/after_answer.js

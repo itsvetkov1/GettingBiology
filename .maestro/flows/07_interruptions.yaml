@@ -1,0 +1,70 @@
+appId: com.znam.app.debug
+# Runs also when the flow fails, so the phone does not stay in landscape.
+onFlowComplete:
+  - setOrientation: PORTRAIT
+---
+- runFlow: ../sub/start.yaml
+- tapOn: "Започни"
+- tapOn: "10\\. клас"
+- evalScript: ${output.db = 'class10.db'}
+- runScript: ../js/reset_question.js
+- runFlow: ../sub/answer.yaml
+- assertVisible: "Точки 1 / 15 · .*"
+
+# Rotation keeps the answered question and its score.
+- setOrientation: LANDSCAPE_LEFT
+- extendedWaitUntil:
+    visible: "Напред"
+    timeout: 10000
+- assertVisible: "Въпрос 1 от 15"
+- assertVisible: "Точки 1 / 15 · .*"
+- takeScreenshot: 07_landscape
+- setOrientation: PORTRAIT
+- extendedWaitUntil:
+    visible: "Напред"
+    timeout: 10000
+- assertVisible: "Въпрос 1 от 15"
+- assertVisible: "Точки 1 / 15 · .*"
+- takeScreenshot: 07_portrait
+
+# A double tap on "Напред" is one step: question 2, not 3. Answering it proves which one is open.
+- doubleTapOn:
+    text: "Напред"
+    delay: 60
+- extendedWaitUntil:
+    visible: "Въпрос 2 от 15"
+    timeout: 10000
+    label: After the double tap on Напред question 2 is shown
+- assertNotVisible: "Въпрос 3 от 15"
+- evalScript: ${output.n = 2}
+- runFlow: ../sub/answer.yaml
+- assertVisible: "Точки 2 / 15 · .*"
+
+# Home button and back: the question is where it was.
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Въпрос 2 от 15"
+    timeout: 15000
+    label: After the Home button and the return to the app question 2 is still open
+- assertVisible: "Точки 2 / 15 · .*"
+- assertVisible: "Напред"
+- takeScreenshot: 07_after_home
+
+# Stopped and started again: Home opens and a new test can be started.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Започни"
+    timeout: 20000
+- tapOn: "Започни"
+- tapOn: "9\\. клас"
+- evalScript: ${output.db = 'class9.db'}
+- runScript: ../js/reset_question.js
+- extendedWaitUntil:
+    visible: "Биология · 9\\. клас"
+    timeout: 20000
+- assertVisible: "Въпрос 1 от 15"
+- runFlow: ../sub/answer.yaml
+- takeScreenshot: 07_new_test

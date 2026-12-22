@@ -1,0 +1,9 @@
+# Answers the question on screen.
+# In:  output.db (database of the test), output.n (question number), output.score (right answers
+#      so far), output.want ('right' or 'wrong'), output.hints (0-2 hints to ask for first).
+# Out: output.score is raised when the answer was right; output.letter is the right card.
+# Right or wrong is judged by the header score: the answered card may be scrolled off screen.
+appId: com.znam.app.debug
+---
+- runFlow: find_question.yaml
+- runFlow: tap_answer.yaml

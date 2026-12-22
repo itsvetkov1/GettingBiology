@@ -1,0 +1,52 @@
+# After the last "Напред": the results come at once, or a full-screen test ad covers them.
+# Ends when "Резултат: x/15" is on screen. The ad itself is never tapped.
+appId: com.znam.app.debug
+---
+- runScript: ../js/finish_start.js
+- repeat:
+    times: 12
+    while:
+      true: ${!output.resultSeen}
+    commands:
+      - runFlow:
+          when:
+            visible: "Резултат: \\d+/15"
+          commands:
+            - evalScript: ${output.resultSeen = true}
+      # The quiz ring is gone only when something else (the ad) is on top.
+      - runFlow:
+          when:
+            true: ${!output.resultSeen}
+            notVisible: "Въпрос 15 от 15"
+          commands:
+            - runScript: ../js/ad_round.js
+            - runFlow:
+                when:
+                  true: ${!output.adShot}
+                commands:
+                  - takeScreenshot: ad
+                  - evalScript: ${output.adShot = true}
+            - runFlow:
+                when:
+                  visible: "(Close|Close ad|Затвори|Затвори реклама|Затвори рекламата|Затваряне)"
+                commands:
+                  - tapOn: "(Close|Close ad|Затвори|Затвори реклама|Затвори рекламата|Затваряне)"
+            - runFlow:
+                when:
+                  true: ${output.adRounds >= 3}
+                  notVisible: "Резултат: \\d+/15"
+                commands:
+                  # Look once more: the results may have come while the ad was closing. Back is
+                  # never pressed when they are visible (it would leave the results screen).
+                  - extendedWaitUntil:
+                      visible: "Резултат: \\d+/15"
+                      timeout: 2000
+                      optional: true
+                  - runFlow:
+                      when:
+                        notVisible: "Резултат: \\d+/15"
+                      commands:
+                        - pressKey: Back
+- extendedWaitUntil:
+    visible: "Резултат: \\d+/15"
+    timeout: 10000

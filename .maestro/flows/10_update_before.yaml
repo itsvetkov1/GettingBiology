@@ -1,0 +1,55 @@
+# The OLD version of the app (other screens, English after the switch). Base: proto/oldq.yaml.
+appId: com.znam.app.debug
+tags:
+  - update_before
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: ".*languageToggleButton"
+# The button shows the language it switches to: BG now proves the old app was switched (it was EN).
+- extendedWaitUntil:
+    visible:
+      id: ".*languageToggleButton"
+      text: "BG"
+    timeout: 10000
+    label: After the tap the language button reads BG
+- tapOn:
+    id: ".*startQuizButton"
+- tapOn:
+    id: ".*btnClass9"
+- evalScript: ${output.n = 1}
+- repeat:
+    times: 15
+    commands:
+      - extendedWaitUntil:
+          visible: "${output.n}/15"
+          timeout: 12000
+      - tapOn:
+          below: "${output.n}/15"
+          text: ".{1,}"
+          index: 2
+          retryTapIfNoChange: false
+      - takeScreenshot: "10_q${output.n}"
+      - evalScript: ${output.n = output.n + 1}
+- extendedWaitUntil:
+    visible: "(?s).*(Result|Score|Резултат).*"
+    timeout: 20000
+
+# The values the new version must show again. run.py reads the ZNAM_UPDATE line; the screenshot
+# name carries the same numbers as a second way.
+- copyTextFrom:
+    text: "(?s).*(Result|Score|Резултат).*\\d+\\s*/\\s*15.*"
+- evalScript: ${output.oldKind = 'score'}
+- runScript: ../js/old_result.js
+- copyTextFrom:
+    text: "(?s).*\\d+\\s*XP.*"
+    index: 0
+- evalScript: ${output.oldKind = 'xp'}
+- runScript: ../js/old_result.js
+- copyTextFrom:
+    text: "(?s).*(Level|Ниво)\\s*\\d+.*"
+- evalScript: ${output.oldKind = 'level'}
+- runScript: ../js/old_result.js
+- runScript: ../js/old_report.js
+- takeScreenshot: "update_result_s${output.old_score}_x${output.old_xp}_l${output.old_level}"

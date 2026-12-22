@@ -1,0 +1,24 @@
+appId: com.znam.app.debug
+---
+- runFlow: ../sub/start.yaml
+- tapOn: "Започни"
+- extendedWaitUntil:
+    visible: "Избери тест"
+    timeout: 10000
+- takeScreenshot: 02_select
+- evalScript: ${output.db = 'class8.db'}
+- evalScript: ${output.choice = '8\\. клас'}
+- evalScript: ${output.shot = 'class8'}
+- runFlow: ../sub/try_choice.yaml
+- evalScript: ${output.db = 'class9.db'}
+- evalScript: ${output.choice = '9\\. клас'}
+- evalScript: ${output.shot = 'class9'}
+- runFlow: ../sub/try_choice.yaml
+- evalScript: ${output.db = 'class10.db'}
+- evalScript: ${output.choice = '10\\. клас'}
+- evalScript: ${output.shot = 'class10'}
+- runFlow: ../sub/try_choice.yaml
+- evalScript: ${output.db = 'db_entrance_exam.db'}
+- evalScript: ${output.choice = 'Кандидатстудентски изпит'}
+- evalScript: ${output.shot = 'entrance_exam'}
+- runFlow: ../sub/try_choice.yaml

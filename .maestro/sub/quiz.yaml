@@ -1,0 +1,16 @@
+# All 15 questions of the test that is open (output.db), then the results.
+# In: output.wrongAt (question numbers to answer wrong), output.hintAt (numbers on which to ask one
+#     hint). Both lists may be empty.
+appId: com.znam.app.debug
+---
+- runScript: ../js/quiz_start.js
+- repeat:
+    times: 15
+    commands:
+      - runScript: ../js/plan_question.js
+      - runFlow: answer.yaml
+      - tapOn:
+          text: "Напред"
+          retryTapIfNoChange: false
+      - evalScript: ${output.n = output.n + 1}
+- runFlow: finish.yaml

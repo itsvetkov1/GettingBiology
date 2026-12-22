@@ -1,0 +1,33 @@
+appId: com.znam.app.debug
+tags:
+  - offline
+# Runs also when the flow fails, so the phone does not stay offline.
+onFlowComplete:
+  - setAirplaneMode: disabled
+---
+- setAirplaneMode: enabled
+# The status bar proves the phone is offline: the flow cannot pass online.
+- extendedWaitUntil:
+    visible: "(?i).*Airplane mode.*"
+    timeout: 15000
+    label: Airplane mode is on before the test
+- runFlow: ../sub/start.yaml
+- tapOn: "Започни"
+- tapOn: "8\\. клас"
+- evalScript: ${output.db = 'class8.db'}
+# All right, with ONE hint on question 1: "Без грешка" is there, "Без подсказки" is not.
+- evalScript: ${output.hintAt = [1]}
+- runFlow: ../sub/quiz.yaml
+
+- assertVisible: "Резултат: 15/15"
+- assertVisible: "(?i).*Airplane mode.*"
+- evalScript: ${output.rewardLabels = ['Верни отговори', 'Без грешка', 'Бонус за поредица']}
+- evalScript: ${output.rewardAmounts = [150, 50, 5]}
+- runFlow: ../sub/check_reward.yaml
+- assertVisible: "Без грешка"
+- assertNotVisible: "Без подсказки"
+- takeScreenshot: 08_results_offline
+- tapOn: "Нов тест"
+- extendedWaitUntil:
+    visible: "Избери тест"
+    timeout: 10000

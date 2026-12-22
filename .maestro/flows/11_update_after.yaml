@@ -1,0 +1,47 @@
+# The NEW version installed over the old one: nothing is cleared. SCORE, XP and LEVEL come from
+# run.py (-e), read from flow 10.
+appId: com.znam.app.debug
+tags:
+  - update_after
+---
+- assertTrue:
+    condition: ${typeof SCORE !== 'undefined' && typeof XP !== 'undefined' && typeof LEVEL !== 'undefined'}
+    label: SCORE, XP and LEVEL must be passed with -e (run.py does this)
+- launchApp
+- extendedWaitUntil:
+    visible: "Започни"
+    timeout: 30000
+- assertVisible: "Провери знанията си"
+- assertVisible: "Ниво ${LEVEL}"
+- assertVisible: "${XP} XP"
+- takeScreenshot: 11_home
+
+- tapOn: "Статистика"
+- extendedWaitUntil:
+    visible: "Обща точност"
+    timeout: 10000
+- assertVisible: "1 тест"
+# The number of tests in the "Тестове" card: the first number (index 0, top to bottom, then left to right) below
+# "Последни постижения:", i.e. the first of the three small cards.
+- copyTextFrom:
+    text: "\\d+"
+    below: "Последни постижения:.*"
+    index: 0
+- assertTrue:
+    condition: ${String(maestro.copiedText).trim() === '1'}
+    label: The "Тестове" card does not show 1 test
+- scrollUntilVisible:
+    element: "Последни тестове"
+    visibilityPercentage: 100
+    centerElement: false
+# "9. клас" and its "x% (score/15)" are one row of "По категории", not of "Последни тестове".
+- assertVisible:
+    text: "9\\. клас"
+    below: "По категории"
+    above: "Последни тестове"
+- assertVisible:
+    text: "\\d+% \\(${SCORE}/15\\)"
+    rightOf: "9\\. клас"
+    below: "По категории"
+    above: "Последни тестове"
+- takeScreenshot: 11_stats

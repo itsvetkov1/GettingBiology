@@ -1,0 +1,52 @@
+appId: com.znam.app.debug
+tags:
+  - font
+---
+- runFlow: ../sub/start.yaml
+- takeScreenshot: 09_home
+- evalScript: ${output.target = 'Започни'}
+- runFlow: ../sub/scroll_to.yaml
+- tapOn: "Започни"
+- extendedWaitUntil:
+    visible: "Избери тест"
+    timeout: 10000
+- evalScript: ${output.target = '10\\. клас'}
+- runFlow: ../sub/scroll_to.yaml
+- takeScreenshot: 09_select
+- tapOn: "10\\. клас"
+- evalScript: ${output.db = 'class10.db'}
+- runScript: ../js/reset_question.js
+
+# Question 1 with one hint, question 2 without; every card and "Напред" is reached by scrolling.
+- evalScript: ${output.hints = 1}
+- runFlow: ../sub/answer.yaml
+- takeScreenshot: 09_hint_answered
+- tapOn:
+    text: "Напред"
+    retryTapIfNoChange: false
+- evalScript: ${output.n = 2}
+- evalScript: ${output.hints = 0}
+- runFlow: ../sub/answer.yaml
+- assertVisible: "Точки 2 / 15 · .*"
+- takeScreenshot: 09_second_answered
+
+# Back to Home (quiz -> choice -> Home), then the statistics.
+- pressKey: Back
+- extendedWaitUntil:
+    visible: "Избери тест"
+    timeout: 10000
+- pressKey: Back
+- extendedWaitUntil:
+    visible: "Започни"
+    timeout: 10000
+- evalScript: ${output.target = 'Статистика'}
+- runFlow: ../sub/scroll_to.yaml
+- tapOn: "Статистика"
+- extendedWaitUntil:
+    visible: "Все още нямаш завършени тестове"
+    timeout: 10000
+- takeScreenshot: 09_stats
+- tapOn: "Назад"
+- extendedWaitUntil:
+    visible: "Започни"
+    timeout: 10000

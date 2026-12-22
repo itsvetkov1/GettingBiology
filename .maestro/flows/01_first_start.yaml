@@ -1,0 +1,29 @@
+appId: com.znam.app.debug
+---
+- runFlow: ../sub/start.yaml
+- assertVisible: "ЗНАМ ЛИ\\?"
+- assertVisible: "Лого на приложението"
+- assertVisible: "Провери знанията си"
+- assertVisible: "Започни"
+- assertVisible: "(Предизвикателство за 9\\. клас|Предизвикателство за 10\\. клас|Кандидатстудентско предизвикателство)"
+- assertVisible: "Статистика"
+# A fresh start has no profile yet: no level row, nothing done, and the app has no language button.
+- assertNotVisible: "Ниво \\d+"
+- assertNotVisible: ".*\\d+ XP"
+- assertNotVisible: ".*\\(готово\\)"
+- assertNotVisible: "(?i)(English|Български|EN|BG|Language|Език)"
+- assertNotVisible:
+    id: ".*languageToggleButton"
+- takeScreenshot: 01_home
+- tapOn: "Статистика"
+- extendedWaitUntil:
+    visible: "Все още нямаш завършени тестове"
+    timeout: 10000
+- assertVisible: "Завърши поне един тест, за да видиш статистиката си\\."
+- takeScreenshot: 01_stats_empty
+- tapOn: "Назад"
+- extendedWaitUntil:
+    visible: "Започни"
+    timeout: 10000
+- assertVisible: "ЗНАМ ЛИ\\?"
+- takeScreenshot: 01_home_again

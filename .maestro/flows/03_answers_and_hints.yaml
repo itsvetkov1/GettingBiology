@@ -1,0 +1,88 @@
+appId: com.znam.app.debug
+---
+- runFlow: ../sub/start.yaml
+- tapOn: "Започни"
+- tapOn: "10\\. клас"
+- evalScript: ${output.db = 'class10.db'}
+- extendedWaitUntil:
+    visible: "Въпрос 1 от 15"
+    timeout: 20000
+- assertVisible: "Биология · 10\\. клас"
+- runScript: ../js/reset_question.js
+- takeScreenshot: 03_question
+
+# The clock runs while a question is open: wait until the header shows another time.
+- copyTextFrom:
+    text: "Точки \\d+ / 15 · \\d\\d:\\d\\d"
+- runScript: ../js/clock.js
+- extendedWaitUntil:
+    visible: "${output.clockMoved}"
+    timeout: 8000
+
+# Hint 1, hint 2, then no hint button. The question is read first: with the hints open it could
+# be scrolled out of sight.
+- runFlow: ../sub/find_question.yaml
+- assertVisible: "Подсказка"
+- tapOn:
+    text: "Подсказка"
+    retryTapIfNoChange: false
+- assertVisible: "Подсказка 1 / 2"
+- assertVisible: "Още една подсказка"
+- tapOn:
+    text: "Още една подсказка"
+    retryTapIfNoChange: false
+- assertVisible: "Подсказка 2 / 2"
+- assertNotVisible: "Още една подсказка"
+- assertNotVisible: "Подсказка"
+- takeScreenshot: 03_two_hints
+
+# A right answer scores (answer.yaml reads the header: 1 / 15). The hints go away with it.
+- evalScript: ${output.want = 'right'}
+- runFlow: ../sub/tap_answer.yaml
+- assertVisible: "Точки 1 / 15 · .*"
+- assertNotVisible: "Подсказка \\d / \\d"
+- assertNotVisible: "Подсказка"
+- assertNotVisible: "Още една подсказка"
+- takeScreenshot: 03_right
+
+# The clock stands still after the answer: the same header is still there after a few seconds.
+- copyTextFrom:
+    text: "Точки \\d+ / 15 · \\d\\d:\\d\\d"
+- runScript: ../js/clock.js
+- extendedWaitUntil:
+    notVisible: "${output.header}"
+    timeout: 4000
+    optional: true
+- assertVisible: "${output.header}"
+- tapOn:
+    text: "Напред"
+    retryTapIfNoChange: false
+
+# A wrong answer does not score, and the right card is marked.
+- evalScript: ${output.n = 2}
+- evalScript: ${output.want = 'wrong'}
+- runFlow: ../sub/answer.yaml
+- assertVisible: "Точки 1 / 15 · .*"
+# The card marked right is the card of output.letter, the card marked wrong is the one that was tapped
+# (output.wrongLetter). Cards read "А. text, верен отговор" / "Б. text, грешен отговор".
+- evalScript: ${output.rightCard = '(?s)' + output.letter + '\\. .*, верен отговор'}
+- evalScript: ${output.wrongCard = '(?s)' + output.wrongLetter + '\\. .*, грешен отговор'}
+- evalScript: ${output.target = output.rightCard}
+- runFlow: ../sub/scroll_to.yaml
+- assertVisible: "${output.rightCard}"
+- evalScript: ${output.target = output.wrongCard}
+- runFlow: ../sub/scroll_to.yaml
+- assertVisible: "${output.wrongCard}"
+- takeScreenshot: 03_wrong
+
+# Another card after the answer changes nothing: the right card is not "taken" now.
+- evalScript: ${output.target = '(?s)' + output.letter + '\\. .*'}
+- runFlow: ../sub/scroll_to.yaml
+- tapOn:
+    text: "${output.target}"
+    retryTapIfNoChange: false
+- assertVisible: "Точки 1 / 15 · .*"
+- assertVisible: "Напред"
+- assertVisible: "${output.wrongCard}"
+- assertVisible: "${output.rightCard}"
+- assertNotVisible: "Точки 2 / 15 · .*"

@@ -1,0 +1,17 @@
+# Flow 02: one choice of "Избери тест" -> header, question 1, a right answer, system Back.
+# In: output.choice (label as a selector), output.db, output.shot (plain name for the screenshot).
+appId: com.znam.app.debug
+---
+- evalScript: ${output.target = output.choice}
+- runFlow: scroll_to.yaml
+- tapOn: "${output.choice}"
+- extendedWaitUntil:
+    visible: "Биология · ${output.choice}"
+    timeout: 15000
+- assertVisible: "Въпрос 1 от 15"
+- runScript: ../js/reset_question.js
+- runFlow: answer.yaml
+- assertVisible: "Точки 1 / 15 · .*"
+- takeScreenshot: "02_${output.shot}"
+- pressKey: Back
+- assertVisible: "Избери тест"

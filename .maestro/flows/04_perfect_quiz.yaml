@@ -1,0 +1,112 @@
+appId: com.znam.app.debug
+---
+- runFlow: ../sub/start.yaml
+- tapOn: "Започни"
+- tapOn: "10\\. клас"
+- evalScript: ${output.db = 'class10.db'}
+- runFlow: ../sub/quiz.yaml
+
+- assertVisible: "Резултат: 15/15"
+- takeScreenshot: 04_results
+# Reward lines: every amount tied to its own line (the speed line is optional).
+- evalScript: ${output.rewardLabels = ['Верни отговори', 'Без грешка', 'Без подсказки', 'Бонус за поредица']}
+- evalScript: ${output.rewardAmounts = [150, 50, 25, 5]}
+- runFlow: ../sub/check_reward.yaml
+- evalScript: ${output.target = '.*Перфекционист'}
+- runFlow: ../sub/scroll_to.yaml
+- assertVisible: ".*Перфекционист"
+# Every question is right, so no "Твоят отговор" anywhere in the list: look at each screenful, from the
+# top down to the real end. The end is reached when the last question's card is on screen; two more
+# swipes then show the rest of it. At most 20 swipes; the flow fails when the end was not reached.
+- scrollUntilVisible:
+    element: "Резултат: 15/15"
+    direction: UP
+    timeout: 8000
+    visibilityPercentage: 50
+    centerElement: false
+- runScript: ../js/list_end.js
+- repeat:
+    times: 20
+    while:
+      true: ${output.afterEnd < 2}
+    commands:
+      - assertNotVisible: "Твоят отговор: .*"
+      - runFlow:
+          when:
+            visible: "${output.lastRegex}"
+          commands:
+            - evalScript: ${output.endSeen = true}
+      - evalScript: "${output.afterEnd = output.endSeen ? output.afterEnd + 1 : 0}"
+      - swipe:
+          direction: UP
+- assertTrue:
+    condition: ${output.endSeen}
+    label: The end of the list of questions was not reached in 20 swipes
+- assertNotVisible: "Твоят отговор: .*"
+- evalScript: ${output.xp = output.total}
+
+# "Нов тест" opens the choice; Back from there is Home, with level 2 and the same XP.
+- tapOn: "Нов тест"
+- extendedWaitUntil:
+    visible: "Избери тест"
+    timeout: 10000
+# The first "Избери тест" is still under the new one (the app starts a second one), so Back may
+# need pressing twice.
+- pressKey: Back
+- extendedWaitUntil:
+    visible: "(Започни|Избери тест)"
+    timeout: 10000
+- runFlow:
+    when:
+      visible: "Избери тест"
+    commands:
+      - pressKey: Back
+- extendedWaitUntil:
+    visible: "Започни"
+    timeout: 10000
+- assertVisible: "Ниво 2"
+- assertVisible: "${output.xp} XP"
+- takeScreenshot: 04_home_level2
+
+- tapOn: "Статистика"
+- extendedWaitUntil:
+    visible: "Обща точност"
+    timeout: 10000
+# "1 тест" is the week's card; the number of tests is in the "Тестове" card: the first number (index 0, top to bottom,
+# then left to right) below "Последни постижения:", i.e. the first of the three small cards.
+- assertVisible: "1 тест"
+- copyTextFrom:
+    text: "\\d+"
+    below: "Последни постижения:.*"
+    index: 0
+- assertTrue:
+    condition: ${String(maestro.copiedText).trim() === '1'}
+    label: The "Тестове" card does not show 1 test
+- assertVisible: "100%"
+- assertVisible: "15 / 15"
+- scrollUntilVisible:
+    element: "Последни тестове"
+    visibilityPercentage: 100
+    centerElement: false
+# "10. клас" and "100% (15/15)" are one row of "По категории": both lie between that heading and
+# "Последни тестове" (where the list of tests has its own "10. клас"), and the second is right of the first.
+- assertVisible:
+    text: "10\\. клас"
+    below: "По категории"
+    above: "Последни тестове"
+- assertVisible:
+    text: "100% \\(15/15\\)"
+    rightOf: "10\\. клас"
+    below: "По категории"
+    above: "Последни тестове"
+- takeScreenshot: 04_stats
+
+# After the app is stopped and started again, level and XP are the same.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Започни"
+    timeout: 20000
+- assertVisible: "Ниво 2"
+- assertVisible: "${output.xp} XP"
+- takeScreenshot: 04_home_restarted

@@ -1,0 +1,11 @@
+# Every flow begins here: the answers, the defaults, and the app with cleared data.
+appId: com.znam.app.debug
+---
+- runScript: ../js/answers.js
+- runScript: ../js/init.js
+- launchApp:
+    clearState: true
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Започни"
+    timeout: 20000

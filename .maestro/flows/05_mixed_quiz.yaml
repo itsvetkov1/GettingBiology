@@ -1,0 +1,60 @@
+appId: com.znam.app.debug
+---
+- runFlow: ../sub/start.yaml
+- tapOn: "Започни"
+- tapOn: "9\\. клас"
+- evalScript: ${output.db = 'class9.db'}
+- evalScript: ${output.wrongAt = [2, 7, 15]}
+- evalScript: ${output.hintAt = [1]}
+- runFlow: ../sub/quiz.yaml
+
+- assertVisible: "Резултат: 12/15"
+- takeScreenshot: 05_results
+# 12 right, a hint used, three wrong: only the right answers and the streak (the speed line is optional).
+- evalScript: ${output.rewardLabels = ['Верни отговори', 'Бонус за поредица']}
+- evalScript: ${output.rewardAmounts = [120, 5]}
+- runFlow: ../sub/check_reward.yaml
+
+# Each of the three wrong answers is in the list as "Твоят отговор: <the card that was tapped>".
+- assertTrue:
+    condition: ${output.wrongTexts.length === output.wrongAt.length}
+    label: The flow did not remember one answer for each wrong question
+- evalScript: ${output.k = 0}
+- scrollUntilVisible:
+    element: "Резултат: 12/15"
+    direction: UP
+    timeout: 20000
+    visibilityPercentage: 50
+    centerElement: false
+- repeat:
+    times: 3
+    commands:
+      - runScript:
+          file: ../js/next_wrong.js
+          env:
+            MODE: next
+      # The question is unique; its two answer lines lie just below it.
+      - scrollUntilVisible:
+          element: "${output.questionRegex}"
+          direction: DOWN
+          timeout: 60000
+          visibilityPercentage: 100
+          centerElement: true
+      # Under its own question: "Правилен отговор: <right card>", then "Твоят отговор: <tapped card>".
+      - copyTextFrom:
+          text: "(?s)(Правилен|Твоят) отговор: .*"
+          below: "${output.questionRegex}"
+          index: 0
+      - runScript:
+          file: ../js/next_wrong.js
+          env:
+            MODE: first
+      - copyTextFrom:
+          text: "(?s)(Правилен|Твоят) отговор: .*"
+          below: "${output.questionRegex}"
+          index: 1
+      - runScript:
+          file: ../js/next_wrong.js
+          env:
+            MODE: second
+- takeScreenshot: 05_wrong_question

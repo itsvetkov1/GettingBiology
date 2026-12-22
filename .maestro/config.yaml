@@ -1,0 +1,3 @@
+# maestro test .maestro          runs every flow in flows/ (run.py picks groups by tag)
+flows:
+  - flows/*

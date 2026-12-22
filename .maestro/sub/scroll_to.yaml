@@ -1,0 +1,17 @@
+# Brings output.target (a selector text) on screen. Nothing happens when it already is.
+# Down first: pages start at the top; up for a page that scrolled to its end by itself.
+appId: com.znam.app.debug
+---
+- scrollUntilVisible:
+    element: "${output.target}"
+    direction: DOWN
+    timeout: 5000
+    visibilityPercentage: 50
+    centerElement: false
+    optional: true
+- scrollUntilVisible:
+    element: "${output.target}"
+    direction: UP
+    timeout: 8000
+    visibilityPercentage: 50
+    centerElement: false
