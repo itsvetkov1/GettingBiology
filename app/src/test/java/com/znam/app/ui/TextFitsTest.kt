@@ -98,7 +98,7 @@ class TextFitsTest {
         "quiz with hints" to { QuizContent(quiz, {}, {}, {}) },
         "quiz answered" to { QuizContent(answered, {}, {}, {}) },
         "result" to {
-            ResultContent(1, 2, 205, buildResultItems(listOf(question, question), listOf("Тъкан", "Клетка"), 2), reward, false, {})
+            ResultContent(1, 2, 205, buildResultItems(listOf(question, question), listOf("Тъкан", "Клетка"), 2), reward, false, {}, {})
         },
         "stats" to { StatsScreenContent(stats, {}) },
         "stats, empty" to { StatsScreenContent(StatsUiState(isLoading = false), {}) }

@@ -15,6 +15,19 @@ appId: com.znam.app.debug
 - evalScript: ${output.target = '.*Перфекционист'}
 - runFlow: ../sub/scroll_to.yaml
 - assertVisible: ".*Перфекционист"
+# The challenge button, below the reward card: the share sheet shows the text; Back returns to the results.
+# The scroll up to the header below restores the position.
+- evalScript: ${output.target = 'Предизвикай приятел'}
+- runFlow: ../sub/scroll_to.yaml
+- tapOn: "Предизвикай приятел"
+- extendedWaitUntil:
+    visible: "(?s).*Изкарах 15 от 15.*Ти колко ще изкараш.*https://play\\.google\\.com/store/apps/details\\?id=com\\.znam\\.app"
+    timeout: 10000
+- pressKey: Back
+- extendedWaitUntil:
+    visible: "Нов тест"
+    timeout: 10000
+- assertNotVisible: ".*Ти колко ще изкараш.*"
 # Every question is right, so no "Твоят отговор" anywhere in the list: look at each screenful, from the
 # top down to the real end. The end is reached when the last question's card is on screen; two more
 # swipes then show the rest of it. At most 20 swipes; the flow fails when the end was not reached.

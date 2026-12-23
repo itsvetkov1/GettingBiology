@@ -25,3 +25,5 @@
 -dontwarn nl.dionsegijn.konfetti.**
 -dontwarn coil.**
 -dontwarn kotlinx.coroutines.**
+# The Play review library names this build-time annotation without shipping it.
+-dontwarn com.google.android.gms.common.annotation.NoNullnessRewrite

@@ -40,6 +40,25 @@ class StringsTest {
         }
     }
 
+    @Test
+    fun appNameIsCyrillicInBothBuilds() {
+        val codePoints = intArrayOf(0x0417, 0x041D, 0x0410, 0x041C, 0x0020, 0x041B, 0x0418, 0x003F)
+        val expected = String(codePoints, 0, codePoints.size)
+        for (path in listOf("src/main/res/values/strings.xml", "src/debug/res/values/strings.xml")) {
+            val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File(path))
+            val nodes = document.getElementsByTagName("string")
+            val name = (0 until nodes.length).map { nodes.item(it) }
+                .single { it.attributes.getNamedItem("name").nodeValue == "app_name" }
+                .textContent
+            assertTrue("$path: app_name does not start with $expected: $name", name.startsWith(expected))
+            val characters = name.codePoints().toArray()
+            assertTrue("$path: app_name has a letter that is not Cyrillic: $name", characters.all {
+                !Character.isLetter(it) || Character.UnicodeScript.of(it) == Character.UnicodeScript.CYRILLIC
+            })
+            assertTrue("$path: app_name has a digit: $name", characters.none { Character.isDigit(it) })
+        }
+    }
+
     private fun resourceNames(path: String): Set<String> {
         val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File(path))
         val nodes = document.documentElement.childNodes

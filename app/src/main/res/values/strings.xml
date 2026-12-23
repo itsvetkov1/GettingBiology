@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">3HAM</string>
+    <string name="app_name">ЗНАМ ЛИ?</string>
     <string name="question_counter_format">%1$d/%2$d</string>
     <string name="welcome_title">Знам ли?</string>
     <string name="welcome_subtitle">Провери знанията си</string>
@@ -63,6 +63,8 @@
     <string name="skipped_answer">Въпросът е пропуснат.</string>
     <string name="your_answer_format">Твоят отговор: %1$s</string>
     <string name="new_quiz_button">Нов тест</string>
+    <string name="share_button">Предизвикай приятел</string>
+    <string name="share_text_format">Изкарах %1$d от %2$d на тест по биология в „ЗНАМ ЛИ?“. Ти колко ще изкараш?\n%3$s</string>
 
     <string name="level_format">Ниво %1$d</string>
     <string name="xp_progress_format">%1$d / %2$d XP</string>

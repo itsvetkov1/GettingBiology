@@ -33,6 +33,7 @@ import com.znam.app.GamificationManager
 import com.znam.app.Question
 import com.znam.app.R
 import com.znam.app.SKIPPED_ANSWER
+import com.znam.app.ui.icons.AppIcons
 import com.znam.app.ui.theme.ZnamColors
 import com.znam.app.ui.theme.ZnamFontFamily
 import com.znam.app.ui.theme.znamText
@@ -83,6 +84,7 @@ internal fun ResultContent(
     reward: GamificationManager.GamificationResult?,
     confetti: Boolean,
     onNewTest: () -> Unit,
+    onShare: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Box(modifier.fillMaxSize()) {
@@ -98,6 +100,16 @@ internal fun ResultContent(
                 if (reward != null) {
                     Spacer(Modifier.height(20.dp))
                     QuizRewardSummary(result = reward)
+                }
+                if (total > 0) {
+                    Spacer(Modifier.height(20.dp))
+                    ZnamPill(
+                        text = stringResource(R.string.share_button),
+                        onClick = onShare,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = PillStyle.Card,
+                        icon = AppIcons.Share
+                    )
                 }
                 items.forEach { item ->
                     Spacer(Modifier.height(12.dp))

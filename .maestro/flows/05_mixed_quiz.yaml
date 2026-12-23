@@ -15,6 +15,20 @@ appId: com.znam.app.debug
 - evalScript: ${output.rewardAmounts = [120, 5]}
 - runFlow: ../sub/check_reward.yaml
 
+# The challenge button, below the reward card: the share sheet shows the text; Back returns to the results.
+# The scroll up to the header below restores the position.
+- evalScript: ${output.target = 'Предизвикай приятел'}
+- runFlow: ../sub/scroll_to.yaml
+- tapOn: "Предизвикай приятел"
+- extendedWaitUntil:
+    visible: "(?s).*Изкарах 12 от 15.*Ти колко ще изкараш.*https://play\\.google\\.com/store/apps/details\\?id=com\\.znam\\.app"
+    timeout: 10000
+- pressKey: Back
+- extendedWaitUntil:
+    visible: "Нов тест"
+    timeout: 10000
+- assertNotVisible: ".*Ти колко ще изкараш.*"
+
 # Each of the three wrong answers is in the list as "Твоят отговор: <the card that was tapped>".
 - assertTrue:
     condition: ${output.wrongTexts.length === output.wrongAt.length}
