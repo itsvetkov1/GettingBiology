@@ -75,9 +75,8 @@ appId: com.znam.app.debug
 - extendedWaitUntil:
     visible: "Обща точност"
     timeout: 10000
-# "1 тест" is the week's card; the number of tests is in the "Тестове" card: the first number (index 0, top to bottom,
-# then left to right) below "Последни постижения:", i.e. the first of the three small cards.
-- assertVisible: "1 тест"
+# The number of tests is in the "Тестове" card: the first number (index 0, top to bottom, then left to right) below
+# "Последни постижения:", i.e. the first of the three small cards.
 - copyTextFrom:
     text: "\\d+"
     below: "Последни постижения:.*"
@@ -87,6 +86,11 @@ appId: com.znam.app.debug
     label: The "Тестове" card does not show 1 test
 - assertVisible: "100%"
 - assertVisible: "15 / 15"
+# The week's card is below the first screenful on a phone with a button bar.
+- scrollUntilVisible:
+    element: "1 тест"
+    visibilityPercentage: 100
+    centerElement: false
 - scrollUntilVisible:
     element: "Последни тестове"
     visibilityPercentage: 100

@@ -27,7 +27,8 @@ tags:
           timeout: 12000
       - tapOn:
           below: "${output.n}/15"
-          text: ".{1,}"
+          # not the handle of the Samsung edge panel, which lies between the question and the answers
+          text: "(?!Edge panel).{1,}"
           index: 2
           retryTapIfNoChange: false
       - takeScreenshot: "10_q${output.n}"

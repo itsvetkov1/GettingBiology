@@ -20,7 +20,6 @@ tags:
 - extendedWaitUntil:
     visible: "Обща точност"
     timeout: 10000
-- assertVisible: "1 тест"
 # The number of tests in the "Тестове" card: the first number (index 0, top to bottom, then left to right) below
 # "Последни постижения:", i.e. the first of the three small cards.
 - copyTextFrom:
@@ -30,6 +29,11 @@ tags:
 - assertTrue:
     condition: ${String(maestro.copiedText).trim() === '1'}
     label: The "Тестове" card does not show 1 test
+# The week's card is below the first screenful on a phone with a button bar.
+- scrollUntilVisible:
+    element: "1 тест"
+    visibilityPercentage: 100
+    centerElement: false
 - scrollUntilVisible:
     element: "Последни тестове"
     visibilityPercentage: 100
