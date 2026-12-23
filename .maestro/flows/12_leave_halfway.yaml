@@ -1,0 +1,87 @@
+# A test left before its end is not counted anywhere.
+appId: com.znam.app.debug
+---
+- runFlow: ../sub/start.yaml
+- tapOn: "Започни"
+- tapOn: "10\\. клас"
+- evalScript: ${output.db = 'class10.db'}
+- runScript: ../js/reset_question.js
+- runFlow: ../sub/answer.yaml
+- tapOn:
+    text: "Напред"
+    retryTapIfNoChange: false
+- evalScript: ${output.n = 2}
+- evalScript: ${output.want = 'wrong'}
+- runFlow: ../sub/answer.yaml
+- tapOn:
+    text: "Напред"
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: "Въпрос 3 от 15"
+    timeout: 10000
+- pressKey: Back
+- extendedWaitUntil:
+    visible: "Избери тест"
+    timeout: 10000
+- pressKey: Back
+- extendedWaitUntil:
+    visible: "Започни"
+    timeout: 10000
+- assertVisible: "Провери знанията си"
+- assertNotVisible: "Ниво \\d+"
+- assertNotVisible: ".*\\d+ XP"
+- assertNotVisible: "Поредица: .*"
+- takeScreenshot: 12_home_after_leaving
+- tapOn: "Статистика"
+- extendedWaitUntil:
+    visible: "Все още нямаш завършени тестове"
+    timeout: 10000
+- tapOn: "Назад"
+- extendedWaitUntil:
+    visible: "Започни"
+    timeout: 10000
+
+# Today's challenge, left after one answer, is not done.
+- copyTextFrom:
+    text: "(Предизвикателство за 9\\. клас|Предизвикателство за 10\\. клас|Кандидатстудентско предизвикателство)"
+- runScript: ../js/daily.js
+- evalScript: ${output.challenge = String(maestro.copiedText).replace(/\./g, '\\.')}
+- tapOn: "${output.challenge}"
+- extendedWaitUntil:
+    visible: "Биология · ${output.choice}"
+    timeout: 20000
+- runScript: ../js/reset_question.js
+- runFlow: ../sub/answer.yaml
+- pressKey: Back
+- extendedWaitUntil:
+    visible: "Започни"
+    timeout: 10000
+- assertVisible: "${output.challenge}"
+- assertNotVisible: ".*\\(готово\\)"
+- assertVisible: "Провери знанията си"
+- assertNotVisible: "Ниво \\d+"
+- assertNotVisible: ".*\\d+ XP"
+- assertNotVisible: "Поредица: .*"
+- takeScreenshot: 12_challenge_left
+- tapOn: "Статистика"
+- extendedWaitUntil:
+    visible: "Все още нямаш завършени тестове"
+    timeout: 10000
+- tapOn: "Назад"
+- extendedWaitUntil:
+    visible: "Започни"
+    timeout: 10000
+
+# A new test starts from the beginning.
+- tapOn: "Започни"
+- tapOn: "10\\. клас"
+- evalScript: ${output.db = 'class10.db'}
+- extendedWaitUntil:
+    visible: "Биология · 10\\. клас"
+    timeout: 20000
+- assertVisible: "Въпрос 1 от 15"
+- assertVisible: "Точки 0 / 15 · .*"
+- runScript: ../js/reset_question.js
+- runFlow: ../sub/answer.yaml
+- assertVisible: "Точки 1 / 15 · .*"
+- takeScreenshot: 12_new_test

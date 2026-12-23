@@ -30,6 +30,7 @@
     output.cardRegex = '(?s)' + tap + '\\. .*';
     output.expected = output.score + (output.want === 'wrong' ? 0 : 1);
     output.lastQuestion = key;
+    output.asked = (output.asked || []).concat([key]);   // flow 13
     return;
   }
   if (output.tries >= MAX_TRIES) {

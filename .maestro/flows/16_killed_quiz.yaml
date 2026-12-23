@@ -1,0 +1,19 @@
+# First of three (run.py runs them together and kills the app process in between).
+appId: com.znam.app.debug
+tags:
+  - killed
+---
+- runFlow: ../sub/start.yaml
+- tapOn: "Започни"
+- tapOn: "9\\. клас"
+- evalScript: ${output.db = 'class9.db'}
+- runScript: ../js/reset_question.js
+- runFlow: ../sub/answer.yaml
+- tapOn:
+    text: "Напред"
+    retryTapIfNoChange: false
+- evalScript: ${output.n = 2}
+- runFlow: ../sub/answer.yaml
+- assertVisible: "Точки 2 / 15 · .*"
+- takeScreenshot: 16_before_kill
+- pressKey: Home

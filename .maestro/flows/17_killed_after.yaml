@@ -1,0 +1,28 @@
+# After the app was killed during a test: the test starts again, and it works. Nothing is cleared.
+appId: com.znam.app.debug
+tags:
+  - killed
+---
+- runScript: ../js/answers.js
+- runScript: ../js/init.js
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Въпрос 1 от 15"
+    timeout: 30000
+- assertVisible: "Биология · 9\\. клас"
+- assertVisible: "Точки 0 / 15 · .*"
+- takeScreenshot: 17_restarted
+- evalScript: ${output.db = 'class9.db'}
+- evalScript: ${output.wrongAt = []}
+- evalScript: ${output.asked = []}
+- runFlow: ../sub/quiz.yaml
+- assertVisible: "Резултат: 15/15"
+- evalScript: ${output.rewardLabels = ['Верни отговори', 'Без грешка', 'Без подсказки', 'Бонус за поредица']}
+- evalScript: ${output.rewardAmounts = [150, 50, 25, 5]}
+- runFlow: ../sub/check_reward.yaml
+- evalScript: ${output.xp = output.total}
+# run.py reads this line and passes XP to flow 18; the screenshot name is the second way.
+- evalScript: "${console.log('ZNAM_KILLED xp=' + output.xp)}"
+- takeScreenshot: "killed_result_x${output.xp}"
+- pressKey: Home

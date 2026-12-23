@@ -1,0 +1,130 @@
+# The daily challenge on four days. run.py moves the clock of an EMULATOR and runs this flow once per
+# day without clearing the data in between: 2, 3, 4 and 10 June 2027. With -e: DAY (1-4), CHALLENGE (today's
+# name as a selector), STREAK (the streak after today's test), XP_BEFORE (the XP Home showed at the end of
+# the day before, 0 on day 1). The flow reports the XP of its own end as ZNAM_DAY.
+appId: com.znam.app.debug
+tags:
+  - days
+---
+- assertTrue:
+    condition: ${typeof DAY !== 'undefined' && typeof CHALLENGE !== 'undefined' && typeof STREAK !== 'undefined' && typeof XP_BEFORE !== 'undefined'}
+    label: DAY, CHALLENGE, STREAK and XP_BEFORE must be passed with -e (run.py does this)
+- runFlow:
+    when:
+      true: ${DAY == '1'}
+    commands:
+      - runFlow: ../sub/start.yaml
+      - assertNotVisible: ".*\\d+ XP"
+- runFlow:
+    when:
+      true: ${DAY != '1'}
+    commands:
+      - runScript: ../js/answers.js
+      - runScript: ../js/init.js
+      - launchApp:
+          stopApp: true
+      - extendedWaitUntil:
+          visible: "Започни"
+          timeout: 20000
+      # nothing was lost overnight
+      - assertVisible: "${XP_BEFORE} XP"
+
+# Today's challenge is open, also when yesterday's was done.
+- assertVisible: "${CHALLENGE}"
+- assertNotVisible: ".*\\(готово\\)"
+- copyTextFrom:
+    text: "${CHALLENGE}"
+- runScript: ../js/daily.js
+- takeScreenshot: "15_day${DAY}_home"
+- tapOn: "${CHALLENGE}"
+- extendedWaitUntil:
+    visible: "Биология · ${output.choice}"
+    timeout: 20000
+- runFlow: ../sub/quiz.yaml
+
+- assertVisible: "Резултат: 15/15"
+- takeScreenshot: "15_day${DAY}_results"
+- evalScript: ${output.rewardLabels = ['Верни отговори', 'Без грешка', 'Без подсказки', 'Дневно предизвикателство', 'Бонус за поредица']}
+- evalScript: ${output.rewardAmounts = [150, 50, 25, 50, 5 * Number(STREAK)]}
+- runFlow: ../sub/check_reward.yaml
+- evalScript: ${output.xp = Number(XP_BEFORE) + output.total}
+# The badge of a streak of three is new on day 3 only.
+- runFlow:
+    when:
+      true: ${DAY == '3'}
+    commands:
+      - evalScript: ${output.target = '.*В серия'}
+      - runFlow: ../sub/scroll_to.yaml
+      - assertVisible: ".*В серия"
+- runFlow:
+    when:
+      true: ${DAY != '3'}
+    commands:
+      - evalScript: ${output.absent = '.*В серия'}
+      - runFlow: ../sub/not_in_reward.yaml
+# XP passes 1000 (level 5) on day 4, with and without the speed bonus: two badges are new then, not before.
+- runFlow:
+    when:
+      true: ${DAY == '4'}
+    commands:
+      - evalScript: ${output.target = '.*Изгряваща звезда'}
+      - runFlow: ../sub/scroll_to.yaml
+      - assertVisible: ".*Изгряваща звезда"
+      - evalScript: ${output.target = '.*Колекционер на XP'}
+      - runFlow: ../sub/scroll_to.yaml
+      - assertVisible: ".*Колекционер на XP"
+- runFlow:
+    when:
+      true: ${DAY != '4'}
+    commands:
+      - evalScript: ${output.absent = '.*(Изгряваща звезда|Колекционер на XP)'}
+      - runFlow: ../sub/not_in_reward.yaml
+
+- pressKey: Back
+- extendedWaitUntil:
+    visible: "Започни"
+    timeout: 10000
+- assertVisible: "${CHALLENGE} \\(готово\\)"
+- assertVisible: "${output.xp} XP"
+- assertVisible: "${'Поредица: ' + STREAK + (STREAK == '1' ? ' ден' : ' дни')}"
+- takeScreenshot: "15_day${DAY}_done"
+# run.py passes the XP shown here to the next day; the screenshot name is the second way.
+- copyTextFrom:
+    text: "\\d+ XP"
+- evalScript: ${output.shown = String(parseInt(maestro.copiedText, 10))}
+- evalScript: "${console.log('ZNAM_DAY xp=' + output.shown)}"
+- takeScreenshot: "15_day_xp_x${output.shown}"
+
+- runFlow:
+    when:
+      true: ${DAY == '4'}
+    commands:
+      - tapOn: "Статистика"
+      - extendedWaitUntil:
+          visible: "Обща точност"
+          timeout: 10000
+      - evalScript: ${output.profileExpected = ['4', '3', '4', '6|7']}
+      - evalScript: ${output.cardsExpected = ['4', '15']}
+      - runFlow: ../sub/stats_numbers.yaml
+      - scrollUntilVisible:
+          element: "2 теста"
+          visibilityPercentage: 100
+          centerElement: false
+      # "Тази седмица" counts 7 days: today's test and that of 4 June (6 days 1 h old), not those of
+      # 3 June (7 days 2 h) and 2 June (8 days 3 h). Newest first; from 7 days on a test shows its date.
+      - scrollUntilVisible:
+          element: "Последни тестове"
+          visibilityPercentage: 100
+          centerElement: false
+      - repeat:
+          times: 3
+          commands:
+            - swipe:
+                direction: UP
+      - evalScript: ${output.rowsMode = 'below'}
+      - evalScript: ${output.rowsFrom = 'Последни тестове'}
+      - evalScript: ${output.rowsPattern = 'Току-що|Преди \\d+ .*|\\d\\d\\.\\d\\d'}
+      - evalScript: ${output.rowsTail = false}
+      - evalScript: ${output.rowsExpected = ['Току-що|Преди \\d+ мин', 'Преди 6 дни', '03\\.06', '02\\.06']}
+      - runFlow: ../sub/read_rows.yaml
+      - takeScreenshot: 15_stats

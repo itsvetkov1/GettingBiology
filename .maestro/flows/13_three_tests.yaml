@@ -1,0 +1,162 @@
+# Three whole tests after one fresh start: 15/15, 7/15, 13/15 (different, so that order and best score show).
+# run.py reads RatingPrompt.xml and QuizPrefs.xml after this flow.
+appId: com.znam.app.debug
+tags:
+  - repeat
+# Runs also when the flow fails, so the phone does not stay in landscape.
+onFlowComplete:
+  - setOrientation: PORTRAIT
+---
+- runFlow: ../sub/start.yaml
+- tapOn: "Започни"
+- tapOn: "8\\. клас"
+
+# a) class 8, all right, no hints
+- evalScript: ${output.db = 'class8.db'}
+- evalScript: ${output.wrongAt = []}
+- evalScript: ${output.asked = []}
+- runFlow: ../sub/quiz.yaml
+- assertVisible: "Резултат: 15/15"
+- evalScript: ${output.first = output.asked}
+- evalScript: ${output.rewardLabels = ['Верни отговори', 'Без грешка', 'Без подсказки', 'Бонус за поредица']}
+- evalScript: ${output.rewardAmounts = [150, 50, 25, 5]}
+- runFlow: ../sub/check_reward.yaml
+- evalScript: ${output.xp = output.total}
+- evalScript: ${output.speedSeen = output.speed > 0}
+- evalScript: ${output.target = '.*Ново ниво! Ниво 2'}
+- runFlow: ../sub/scroll_to.yaml
+- assertVisible: ".*Ново ниво! Ниво 2"
+- evalScript: ${output.target = '.*Първи стъпки'}
+- runFlow: ../sub/scroll_to.yaml
+- assertVisible: ".*Първи стъпки"
+- evalScript: ${output.target = '.*Перфекционист'}
+- runFlow: ../sub/scroll_to.yaml
+- assertVisible: ".*Перфекционист"
+- evalScript: ${output.target = '.*Самостоятелен гений'}
+- runFlow: ../sub/scroll_to.yaml
+- assertVisible: ".*Самостоятелен гений"
+- takeScreenshot: 13_results_a
+# Rotation keeps the results. "Нов тест" is on a fixed foot, so the card is looked at: in landscape, with
+# "Резултат" scrolled to the top, the share button lies below the reward card and is not on screen. An app
+# that lost the reward would show it there. (In portrait, at the top, a roomy phone shows "Предизвикай приятел"
+# on the first screenful; not asserted, a phone with less room may not.)
+- setOrientation: LANDSCAPE_LEFT
+- extendedWaitUntil:
+    visible: "Нов тест"
+    timeout: 10000
+- evalScript: "${output.target = 'Резултат: 15/15'}"
+- runFlow: ../sub/scroll_to.yaml
+- assertVisible: "Резултат: 15/15"
+- assertNotVisible: "Предизвикай приятел"
+- takeScreenshot: 13_landscape
+- setOrientation: PORTRAIT
+- extendedWaitUntil:
+    visible: "Нов тест"
+    timeout: 10000
+- evalScript: "${output.target = 'Резултат: 15/15'}"
+- runFlow: ../sub/scroll_to.yaml
+- assertVisible: "Резултат: 15/15"
+- tapOn: "Нов тест"
+- extendedWaitUntil:
+    visible: "Избери тест"
+    timeout: 10000
+
+# b) entrance exam, eight wrong
+- evalScript: ${output.target = 'Кандидатстудентски изпит'}
+- runFlow: ../sub/scroll_to.yaml
+- tapOn: "Кандидатстудентски изпит"
+- evalScript: ${output.db = 'db_entrance_exam.db'}
+- evalScript: ${output.wrongAt = [1, 2, 4, 5, 7, 8, 10, 11]}
+- evalScript: ${output.asked = []}
+- runFlow: ../sub/quiz.yaml
+- assertVisible: "Резултат: 7/15"
+- evalScript: ${output.rewardLabels = ['Верни отговори', 'Бонус за поредица']}
+- evalScript: ${output.rewardAmounts = [70, 5]}
+- runFlow: ../sub/check_reward.yaml
+- evalScript: ${output.xp = output.xp + output.total}
+- evalScript: ${output.speedSeen = output.speedSeen || output.speed > 0}
+- evalScript: ${output.absent = '.*(Първи стъпки|Перфекционист|Самостоятелен гений)'}
+- runFlow: ../sub/not_in_reward.yaml
+- takeScreenshot: 13_results_b
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Нов тест"
+    timeout: 15000
+- evalScript: "${output.target = 'Резултат: 7/15'}"
+- runFlow: ../sub/scroll_to.yaml
+- assertVisible: "Резултат: 7/15"
+- pressKey: Back
+- extendedWaitUntil:
+    visible: "Избери тест"
+    timeout: 10000
+
+# c) class 8 again, two wrong (still 80 % or more); the rating request comes 2 s after the results open.
+# run.py reads this line (the request must not be older than this moment); the screenshot name is the second way.
+- evalScript: ${output.third = String(Date.now())}
+- evalScript: "${console.log('ZNAM_THIRD ms=' + output.third)}"
+- takeScreenshot: "13_third_ms${output.third}"
+- tapOn: "8\\. клас"
+- evalScript: ${output.db = 'class8.db'}
+- evalScript: ${output.wrongAt = [5, 11]}
+- evalScript: ${output.asked = []}
+- runFlow: ../sub/quiz.yaml
+- extendedWaitUntil:
+    visible: "ZNAM_NEVER_ON_SCREEN"
+    timeout: 5000
+    optional: true
+# Should Google's window cover the results, Back closes it (never pressed while they are visible).
+- runFlow:
+    when:
+      notVisible: "Резултат: 13/15"
+    commands:
+      - pressKey: Back
+- assertVisible: "Резултат: 13/15"
+- assertTrue:
+    condition: ${output.first.length === 15 && output.asked.length === 15}
+    label: Fifteen questions were recorded in each of the two class 8 tests
+- assertTrue:
+    condition: ${output.asked.filter(function (q) { return output.first.indexOf(q) >= 0; }).length === 0}
+    label: A question of the first class 8 test came again
+- evalScript: ${output.rewardLabels = ['Верни отговори', 'Бонус за поредица']}
+- evalScript: ${output.rewardAmounts = [130, 5]}
+- runFlow: ../sub/check_reward.yaml
+- evalScript: ${output.xp = output.xp + output.total}
+- evalScript: ${output.speedSeen = output.speedSeen || output.speed > 0}
+- takeScreenshot: 13_results_c
+- evalScript: ${output.absent = '.*(Първи стъпки|Перфекционист|Самостоятелен гений)'}
+- runFlow: ../sub/not_in_reward.yaml
+
+- tapOn: "Нов тест"
+- extendedWaitUntil:
+    visible: "Избери тест"
+    timeout: 10000
+- pressKey: Back
+- extendedWaitUntil:
+    visible: "Започни"
+    timeout: 10000
+- runScript: ../js/level.js
+- assertVisible: "Ниво ${output.level}"
+- assertVisible: "${output.xp} XP"
+- assertVisible: "Поредица: 1 ден"
+- takeScreenshot: 13_home
+
+- tapOn: "Статистика"
+- extendedWaitUntil:
+    visible: "Обща точност"
+    timeout: 10000
+- assertVisible: "77%"
+- assertVisible: "35 / 45"
+- evalScript: "${output.profileExpected = ['3', '1', '1', output.speedSeen ? '4' : '3']}"
+- evalScript: ${output.cardsExpected = ['3', '15']}
+- runFlow: ../sub/stats_numbers.yaml
+- scrollUntilVisible:
+    element: "3 теста"
+    visibilityPercentage: 100
+    centerElement: false
+- evalScript: ${output.categoriesExpected = ['8\\. клас', '93% \\(28/30\\)', 'КСК', '46% \\(7/15\\)']}
+- evalScript: ${output.recentPattern = '8\\. клас|КСК|\\d+/\\d+'}
+- evalScript: ${output.recentExpected = ['8\\. клас', '13/15', 'КСК', '7/15', '8\\. клас', '15/15']}
+- runFlow: ../sub/stats_lists.yaml
+- takeScreenshot: 13_stats

@@ -1,0 +1,27 @@
+# Statistics: "По категории" and "Последни тестове".
+# In: output.categoriesExpected (name, value, name, value...), output.recentPattern, output.recentExpected.
+appId: com.znam.app.debug
+---
+- scrollUntilVisible:
+    element: "Последни тестове"
+    visibilityPercentage: 100
+    centerElement: false
+- evalScript: ${output.rowsMode = 'between'}
+- evalScript: ${output.rowsFrom = 'По категории'}
+- evalScript: ${output.rowsTo = 'Последни тестове'}
+- evalScript: ${output.rowsPattern = '\\d+\\. клас|КСК|\\d+% \\(\\d+/\\d+\\)'}
+- evalScript: ${output.rowsTail = false}
+- evalScript: ${output.rowsExpected = output.categoriesExpected}
+- runFlow: read_rows.yaml
+# The list of tests is the last card: go to the end of the page.
+- repeat:
+    times: 3
+    commands:
+      - swipe:
+          direction: UP
+- assertVisible: "Последни тестове"
+- evalScript: ${output.rowsMode = 'below'}
+- evalScript: ${output.rowsFrom = 'Последни тестове'}
+- evalScript: ${output.rowsPattern = output.recentPattern}
+- evalScript: ${output.rowsExpected = output.recentExpected}
+- runFlow: read_rows.yaml

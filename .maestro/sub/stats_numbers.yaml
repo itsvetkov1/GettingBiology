@@ -1,0 +1,28 @@
+# Statistics, opened at the top: the profile card and the small cards.
+# In: output.profileExpected [Тестове, Най-добра серия, Без грешка, Значки], output.cardsExpected [Тестове, Рекорд].
+appId: com.znam.app.debug
+---
+- scrollUntilVisible:
+    element: "Последни постижения:.*"
+    visibilityPercentage: 100
+    centerElement: false
+# The four numbers of the profile card are the last bare numbers above this line, in the order of their
+# labels (the level and streak of the card's head come before them).
+- assertVisible: "Най-добра серия"
+- assertVisible: "Значки"
+- evalScript: ${output.rowsMode = 'above'}
+- evalScript: ${output.rowsTo = 'Последни постижения:.*'}
+- evalScript: ${output.rowsPattern = '\\d+'}
+- evalScript: ${output.rowsTail = true}
+- evalScript: ${output.rowsExpected = output.profileExpected}
+- runFlow: read_rows.yaml
+# The small cards: the bare numbers below that line are the number of tests and the best score.
+- scrollUntilVisible:
+    element: "Рекорд"
+    visibilityPercentage: 100
+    centerElement: false
+- evalScript: ${output.rowsMode = 'below'}
+- evalScript: ${output.rowsFrom = 'Последни постижения:.*'}
+- evalScript: ${output.rowsTail = false}
+- evalScript: ${output.rowsExpected = output.cardsExpected}
+- runFlow: read_rows.yaml

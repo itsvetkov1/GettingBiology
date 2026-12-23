@@ -1,0 +1,81 @@
+# Reads up to 10 texts that match output.rowsPattern, in screen order, and compares them.
+# In: output.rowsMode 'between' (below output.rowsFrom, above output.rowsTo), 'below' (output.rowsFrom)
+#     or 'above' (output.rowsTo); output.rowsExpected, output.rowsTail (see js/rows.js).
+# Everything expected must be on screen at once.
+appId: com.znam.app.debug
+---
+- runScript:
+    file: ../js/rows.js
+    env:
+      MODE: start
+# The first index with nothing on screen is the end (looking for it takes Maestro 7 s, so once only).
+- repeat:
+    times: 10
+    while:
+      true: ${output.rowMore}
+    commands:
+      - evalScript: ${output.rowMore = false}
+      - runFlow:
+          when:
+            true: ${output.rowsMode == 'between'}
+          commands:
+            - runFlow:
+                when:
+                  visible:
+                    text: "${output.rowsPattern}"
+                    below: "${output.rowsFrom}"
+                    above: "${output.rowsTo}"
+                    index: "${output.rowAt}"
+                commands:
+                  - copyTextFrom:
+                      text: "${output.rowsPattern}"
+                      below: "${output.rowsFrom}"
+                      above: "${output.rowsTo}"
+                      index: "${output.rowAt}"
+                  - runScript:
+                      file: ../js/rows.js
+                      env:
+                        MODE: add
+      - runFlow:
+          when:
+            true: ${output.rowsMode == 'below'}
+          commands:
+            - runFlow:
+                when:
+                  visible:
+                    text: "${output.rowsPattern}"
+                    below: "${output.rowsFrom}"
+                    index: "${output.rowAt}"
+                commands:
+                  - copyTextFrom:
+                      text: "${output.rowsPattern}"
+                      below: "${output.rowsFrom}"
+                      index: "${output.rowAt}"
+                  - runScript:
+                      file: ../js/rows.js
+                      env:
+                        MODE: add
+      - runFlow:
+          when:
+            true: ${output.rowsMode == 'above'}
+          commands:
+            - runFlow:
+                when:
+                  visible:
+                    text: "${output.rowsPattern}"
+                    above: "${output.rowsTo}"
+                    index: "${output.rowAt}"
+                commands:
+                  - copyTextFrom:
+                      text: "${output.rowsPattern}"
+                      above: "${output.rowsTo}"
+                      index: "${output.rowAt}"
+                  - runScript:
+                      file: ../js/rows.js
+                      env:
+                        MODE: add
+      - evalScript: ${output.rowAt = output.rowAt + 1}
+- runScript:
+    file: ../js/rows.js
+    env:
+      MODE: check

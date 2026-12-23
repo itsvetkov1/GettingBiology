@@ -54,6 +54,19 @@ appId: com.znam.app.debug
           timeout: 60000
           visibilityPercentage: 100
           centerElement: true
+      # The fixed button can hide the second line: scroll until it shows (30 % of the screen cannot push the centred question off).
+      - repeat:
+          times: 2
+          while:
+            notVisible:
+              text: "(?s)(Правилен|Твоят) отговор: .*"
+              below: "${output.questionRegex}"
+              index: 1
+          commands:
+            - swipe:
+                start: "50%, 65%"
+                end: "50%, 35%"
+                duration: 1500
       # Under its own question: "Правилен отговор: <right card>", then "Твоят отговор: <tapped card>".
       - copyTextFrom:
           text: "(?s)(Правилен|Твоят) отговор: .*"

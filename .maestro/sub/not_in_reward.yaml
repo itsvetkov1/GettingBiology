@@ -1,0 +1,34 @@
+# Looks at the whole reward card, screenful by screenful, for a text that must not be there.
+# In: output.absent (a selector). The card has been passed when the share button below it is on screen.
+appId: com.znam.app.debug
+---
+- scrollUntilVisible:
+    element: "Резултат: \\d+/15"
+    direction: UP
+    timeout: 20000
+    visibilityPercentage: 100
+    centerElement: false
+- evalScript: ${output.cardEnd = false}
+- repeat:
+    times: 12
+    while:
+      true: ${!output.cardEnd}
+    commands:
+      - assertNotVisible: "${output.absent}"
+      - runFlow:
+          when:
+            visible: "Предизвикай приятел"
+          commands:
+            - evalScript: ${output.cardEnd = true}
+      # a short slow swipe, so that nothing is skipped
+      - runFlow:
+          when:
+            true: ${!output.cardEnd}
+          commands:
+            - swipe:
+                start: 50%, 65%
+                end: 50%, 40%
+                duration: 900
+- assertTrue:
+    condition: ${output.cardEnd}
+    label: The end of the reward card was not reached in 12 swipes

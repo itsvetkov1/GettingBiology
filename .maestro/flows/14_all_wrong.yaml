@@ -1,0 +1,61 @@
+# Every answer wrong.
+appId: com.znam.app.debug
+---
+- runFlow: ../sub/start.yaml
+- tapOn: "Започни"
+- tapOn: "9\\. клас"
+- evalScript: ${output.db = 'class9.db'}
+- evalScript: ${output.wrongAt = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]}
+- evalScript: ${output.asked = []}
+- runFlow: ../sub/quiz.yaml
+- assertVisible: "Резултат: 0/15"
+- takeScreenshot: 14_results
+- evalScript: ${output.rewardLabels = ['Верни отговори', 'Бонус за поредица']}
+- evalScript: ${output.rewardAmounts = [0, 5]}
+- runFlow: ../sub/check_reward.yaml
+- evalScript: ${output.xp = output.total}
+- evalScript: ${output.target = '.*Първи стъпки'}
+- runFlow: ../sub/scroll_to.yaml
+- assertVisible: ".*Първи стъпки"
+- evalScript: ${output.absent = '.*(Перфекционист|Самостоятелен гений|Ново ниво).*'}
+- runFlow: ../sub/not_in_reward.yaml
+- evalScript: ${output.target = 'Предизвикай приятел'}
+- runFlow: ../sub/scroll_to.yaml
+- tapOn: "Предизвикай приятел"
+- extendedWaitUntil:
+    visible: "(?s).*Изкарах 0 от 15.*Ти колко ще изкараш.*https://play\\.google\\.com/store/apps/details\\?id=com\\.znam\\.app"
+    timeout: 10000
+- pressKey: Back
+- extendedWaitUntil:
+    visible: "Нов тест"
+    timeout: 10000
+- assertNotVisible: ".*Ти колко ще изкараш.*"
+- tapOn: "Нов тест"
+- extendedWaitUntil:
+    visible: "Избери тест"
+    timeout: 10000
+- pressKey: Back
+- extendedWaitUntil:
+    visible: "Започни"
+    timeout: 10000
+- assertVisible: "Ниво 1"
+- assertVisible: "${output.xp} XP"
+- takeScreenshot: 14_home
+- tapOn: "Статистика"
+- extendedWaitUntil:
+    visible: "Обща точност"
+    timeout: 10000
+- assertVisible: "0%"
+- assertVisible: "0 / 15"
+- scrollUntilVisible:
+    element: "Последни тестове"
+    visibilityPercentage: 100
+    centerElement: false
+- evalScript: ${output.rowsMode = 'between'}
+- evalScript: ${output.rowsFrom = 'По категории'}
+- evalScript: ${output.rowsTo = 'Последни тестове'}
+- evalScript: ${output.rowsPattern = '\\d+\\. клас|КСК|\\d+% \\(\\d+/\\d+\\)'}
+- evalScript: ${output.rowsTail = false}
+- evalScript: ${output.rowsExpected = ['9\\. клас', '0% \\(0/15\\)']}
+- runFlow: ../sub/read_rows.yaml
+- takeScreenshot: 14_stats

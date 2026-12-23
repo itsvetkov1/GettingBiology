@@ -1,0 +1,47 @@
+# The results survive a kill. XP (the total of flow 17) comes from run.py (-e). Nothing is cleared.
+appId: com.znam.app.debug
+tags:
+  - killed
+---
+- assertTrue:
+    condition: ${typeof XP !== 'undefined'}
+    label: XP must be passed with -e (run.py does this)
+- runScript: ../js/answers.js
+- runScript: ../js/init.js
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Нов тест"
+    timeout: 30000
+- evalScript: "${output.target = 'Резултат: 15/15'}"
+- runFlow: ../sub/scroll_to.yaml
+- assertVisible: "Резултат: 15/15"
+- evalScript: ${output.rewardLabels = ['Верни отговори', 'Без грешка', 'Без подсказки', 'Бонус за поредица']}
+- evalScript: ${output.rewardAmounts = [150, 50, 25, 5]}
+- runFlow: ../sub/check_reward.yaml
+- assertTrue:
+    condition: ${output.total === Number(XP)}
+    label: The total of the reward card is the one seen before the kill
+- takeScreenshot: 18_results
+- tapOn: "Нов тест"
+- extendedWaitUntil:
+    visible: "Избери тест"
+    timeout: 10000
+- pressKey: Back
+- extendedWaitUntil:
+    visible: "Започни"
+    timeout: 10000
+- assertVisible: "Ниво 2"
+- assertVisible: "${XP} XP"
+- tapOn: "Статистика"
+- extendedWaitUntil:
+    visible: "Обща точност"
+    timeout: 10000
+- evalScript: ${output.profileExpected = ['1', '1', '1', '3|4']}
+- evalScript: ${output.cardsExpected = ['1', '15']}
+- runFlow: ../sub/stats_numbers.yaml
+- scrollUntilVisible:
+    element: "1 тест"
+    visibilityPercentage: 100
+    centerElement: false
+- takeScreenshot: 18_stats
