@@ -5,7 +5,7 @@
                            [--maestro PATH] [--adb PATH] [--out DIR] [--only 04_perfect_quiz ...]
                            [--all] [--group-timeout MINUTES]
 
-Groups: core, repeat (13), killed (16-18), offline, font (09: text sizes, screen sizes), update
+Groups: core, repeat (13), consent (19), killed (16-18), offline, font (09: text sizes, screen sizes), update
 (10, 11), days (15). The clock and the screen size are changed on emulators only.
 
 Python 3.10+, standard library only. It never touches the real app com.znam.app.
@@ -39,10 +39,11 @@ SPECIAL_TAGS = {
     "update_before": "update",
     "update_after": "update",
     "repeat": "repeat",
+    "consent": "consent",
     "killed": "killed",
     "days": "days",
 }
-GROUPS = ("core", "repeat", "killed", "offline", "font", "update", "days")
+GROUPS = ("core", "repeat", "consent", "killed", "offline", "font", "update", "days")
 FONT_SCALES = ("1.3", "2.0")
 SIZE_FLOW = "09_large_text"
 # (unit suffix, name in the report, wm size, wm density)
@@ -76,6 +77,13 @@ DAY_LINE = re.compile(r"ZNAM_DAY xp=(\d+)")
 DAY_SHOT = re.compile(r"15_day_xp_x(\d+)")
 RATING_WARNING = re.compile(
     r"^(\d\d-\d\d \d\d:\d\d:\d\d)\.\d+\s.*\sW\s+RatingPrompt\s*:\s*Rating (request|window) failed")
+# a line of `logcat -v threadtime`: time, pid, tag, message
+LOG_LINE = re.compile(r"^(\d\d-\d\d \d\d:\d\d:\d\d)\.\d+\s+(\d+)\s+\d+\s+[VDIWEF]\s+(\S+?)\s*:\s?(.*)$")
+# the tags only this app writes; a process that wrote one of them is a process of the app
+APP_TAGS = ("AdConsent", "ComposeQuizActivity")
+AD_RESULT = re.compile(r"Interstitial (loaded|failed to load)")
+AD_SKIPPED = "Interstitial skipped"
+AD_SKIPPED_NO_CONSENT = "Interstitial skipped: no consent yet"
 # the real app, also inside a shell command line
 REAL_IN_COMMAND = re.compile(re.escape("com.znam.app") + r"(?![.\w])")
 KILLED_LINE = re.compile(r"ZNAM_KILLED xp=(\d+)")
@@ -194,6 +202,64 @@ def rating_warnings(log_text, since, now):
             stamp = match.group(1)
             count += start <= stamp <= end if start <= end else stamp >= start or stamp <= end
     return count
+
+
+def ad_lines(log_text, since, now):
+    """(tag, message) of the app's lines about consent and ads between the two device times, in log order.
+    None when the log or the device clock could not be read. Lines of tag Ads count only when their process
+    also wrote one of APP_TAGS: other apps on a phone use that tag too."""
+    if log_text is None or since is None or now is None:
+        return None
+    start, end = since[:14], now[:14]
+    found = []
+    for line in log_text.splitlines():
+        match = LOG_LINE.match(line)
+        if match:
+            stamp, pid, tag, message = match.groups()
+            if start <= stamp <= end if start <= end else stamp >= start or stamp <= end:
+                found.append((pid, tag, message))
+    ours = {pid for pid, tag, _ in found if tag in APP_TAGS}
+    return [(tag, message) for pid, tag, message in found if tag in (*APP_TAGS, "Ads") and pid in ours]
+
+
+def consent_verdict(log_text, since, now):
+    """(ok, message) of flow 19: asked for consent, no ad before the answer, ads allowed after it."""
+    lines = ad_lines(log_text, since, now)
+    if lines is None:
+        return False, "consent: logcat could not be read"
+    allowed = [i for i, (tag, message) in enumerate(lines) if tag == "AdConsent" and "canRequestAds=true" in message]
+    first = allowed[0] if allowed else len(lines)
+    faults = []
+    if not any(tag == "AdConsent" and "canRequestAds=false" in message for tag, message in lines):
+        faults.append("no canRequestAds=false line (the app never knew that it had to ask)")
+    if any((tag == "ComposeQuizActivity" and AD_RESULT.search(message)) or (tag == "Ads" and "request" in message)
+           for tag, message in lines[:first]):
+        faults.append("an ad was requested before the first canRequestAds=true line")
+    if not allowed:
+        faults.append("no canRequestAds=true line (ads were not allowed after the answer)")
+    if any(tag == "ComposeQuizActivity" and AD_SKIPPED in message for tag, message in lines[first:]):
+        faults.append("an interstitial was skipped after consent was given")
+    if allowed and not any(tag == "ComposeQuizActivity" and AD_RESULT.search(message) for tag, message in lines[first:]):
+        faults.append("no interstitial was requested after consent was given")
+    return not faults, "; ".join("consent: " + f for f in faults)
+
+
+def offline_verdict(log_text, since, now):
+    """(ok, message) of flow 08: without consent a test skips its ad and nothing is requested."""
+    lines = ad_lines(log_text, since, now)
+    if lines is None:
+        return False, "offline ads: logcat could not be read"
+    faults = []
+    if not any(tag == "ComposeQuizActivity" and AD_SKIPPED_NO_CONSENT in message for tag, message in lines):
+        faults.append(f"no '{AD_SKIPPED_NO_CONSENT}' line")
+    if any(tag == "AdConsent" and "canRequestAds=true" in message for tag, message in lines):
+        faults.append("a canRequestAds=true line, although the phone was offline")
+    if any(tag == "ComposeQuizActivity" and AD_RESULT.search(message) for tag, message in lines):
+        faults.append("an interstitial was requested without consent")
+    return not faults, "; ".join("offline ads: " + f for f in faults)
+
+
+AD_VERDICTS = {"consent": consent_verdict, "offline": offline_verdict}
 
 
 def answered_verdict(prefs_text):
@@ -683,6 +749,8 @@ def plan_units(flows, args, devices):
         units.append(Unit("core", "core", by_group["core"]))
     if by_group["repeat"]:
         units.append(Unit("repeat", "repeat", by_group["repeat"]))
+    if by_group["consent"]:
+        units.append(Unit("consent", "consent", by_group["consent"]))
     killed = sorted(by_group["killed"], key=lambda f: f.name)
     if killed:
         if tuple(f.name for f in killed) != KILLED_FLOWS:
@@ -976,6 +1044,8 @@ def run_unit(unit, args, out_root, stop):
                 values = read_values(run, unit_dir, THIRD_LINE, THIRD_SHOT)
                 check_repeat(unit, unit.devices[0], since[unit.devices[0].serial],
                              int(values[0]) if values else None)
+            if unit.group in AD_VERDICTS:
+                check_ads(unit, unit.devices[0], since[unit.devices[0].serial])
     finally:
         for d in unit.devices:
             if unit.size:
@@ -1027,6 +1097,22 @@ def check_repeat(unit, device, since, third_ms):
     if faults and result:
         result["passed"] = False
         result["message"] = "; ".join(m for m in [result["message"], *faults] if m)
+
+
+def check_ads(unit, device, since):
+    """Flows 19 and 08: what the app logged about consent and ads since the start of the group."""
+    log_text = None
+    if since is not None:
+        log = device.shell(f"logcat -v threadtime -d -t '{since}' AdConsent:D ComposeQuizActivity:D Ads:V '*:S'",
+                           timeout=120)
+        if log.ok:
+            log_text = log.text
+    ok, message = AD_VERDICTS[unit.group](log_text, since, device.device_time())
+    if ok:
+        return
+    for result in unit.results.values():
+        result["passed"] = False
+        result["message"] = "; ".join(m for m in (result["message"], message) if m)
 
 
 def kill_app(device):

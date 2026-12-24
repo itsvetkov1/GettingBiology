@@ -1,5 +1,6 @@
 package com.znam.app
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Node
@@ -56,6 +57,40 @@ class StringsTest {
                 !Character.isLetter(it) || Character.UnicodeScript.of(it) == Character.UnicodeScript.CYRILLIC
             })
             assertTrue("$path: app_name has a digit: $name", characters.none { Character.isDigit(it) })
+        }
+    }
+
+    @Test
+    fun appMeasurementWaitsForConsent() {
+        val document = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+            .parse(File("src/main/AndroidManifest.xml"))
+        val nodes = document.getElementsByTagName("meta-data")
+        val delay = (0 until nodes.length).map { nodes.item(it) }.single {
+            it.attributes.getNamedItem("android:name").nodeValue == "com.google.android.gms.ads.DELAY_APP_MEASUREMENT_INIT"
+        }
+        assertEquals("application", delay.parentNode.nodeName)
+        assertEquals("true", delay.attributes.getNamedItem("android:value").nodeValue)
+    }
+
+    /** MainActivity is unreachable old code. */
+    @Test
+    fun everyAdLoadIsBehindTheConsentCheck() {
+        val loaders = File("src/main/java").walk()
+            .filter { it.extension in setOf("kt", "java") && it.name != "MainActivity.kt" }
+            .map { it.name to it.readText() }
+            .filter { (_, source) -> Regex("InterstitialAd\\.load\\(|loadAd\\(").containsMatchIn(source) }
+            .toList()
+        assertTrue("no file loads an ad", loaders.isNotEmpty())
+        for ((file, source) in loaders) {
+            val guards = Regex("if \\(adConsent\\.canRequestAds\\(\\)\\) \\{[^{}]*\\}").findAll(source).map { it.range }.toList()
+            for (load in Regex("InterstitialAd\\.load\\(|loadAd\\(").findAll(source)) {
+                val function = Regex("(private )?fun (\\w+)\\(").findAll(source.substring(0, load.range.first)).last()
+                val (modifier, name) = function.destructured
+                assertTrue("$file: $name is not private", modifier.isNotEmpty())
+                val calls = Regex("(?<!fun )\\b$name\\(").findAll(source).map { it.range.first }.toList()
+                assertEquals("$file: calls of $name", 1, calls.size)
+                assertTrue("$file: $name is called without canRequestAds()", guards.any { calls.single() in it })
+            }
         }
     }
 

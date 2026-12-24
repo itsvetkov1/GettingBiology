@@ -149,6 +149,10 @@
     <string name="xp_label_speed_bonus">Бонус за скорост</string>
     <string name="xp_label_daily_challenge">Дневно предизвикателство</string>
     <string name="xp_label_streak_bonus">Бонус за поредица</string>
+    <string name="privacy_policy_link">Поверителност</string>
+    <string name="privacy_policy_url" translatable="false">https://sites.google.com/view/3ham/privacy-policy</string>
+    <string name="no_browser">Няма приложение, което да отвори страницата.</string>
+    <string name="ad_choices_link">Избор за рекламите</string>
     <plurals name="day_streak_format">
         <item quantity="one">Поредица: %1$d ден</item>
         <item quantity="other">Поредица: %1$d дни</item>

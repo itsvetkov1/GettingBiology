@@ -91,8 +91,9 @@ class TextFitsTest {
     )
 
     private val screens: Map<String, @Composable () -> Unit> = mapOf(
-        "home" to { HomeContent(HomeProfile(5, 1240, 5), R.string.daily_challenge_class9, false, {}, {}, {}) },
-        "home, challenge done" to { HomeContent(HomeProfile(5, 1240, 5), R.string.daily_challenge_class9, true, {}, {}, {}) },
+        "home" to { HomeContent(HomeProfile(5, 1240, 5), R.string.daily_challenge_class9, false, {}, {}, {}, false, {}, {}) },
+        "home, challenge done" to { HomeContent(HomeProfile(5, 1240, 5), R.string.daily_challenge_class9, true, {}, {}, {}, false, {}, {}) },
+        "home, both links" to { HomeContent(HomeProfile(5, 1240, 5), R.string.daily_challenge_class9, false, {}, {}, {}, true, {}, {}) },
         "select" to { SelectQuizContent({}) },
         "loading" to { QuizLoadingContent() },
         "quiz with hints" to { QuizContent(quiz, {}, {}, {}) },

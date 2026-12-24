@@ -1,0 +1,44 @@
+# Answers Google's consent window (a WebView dialog over Home; its texts are English on every phone).
+# In: output.consent: 'form' (default, js/init.js): the window must come within 30 s; 'none': it must not be
+#     there; 'maybe': wait at most 8 s for it, answer it if it comes.
+# While the window is open Maestro sees only the window. It is recognised by any of its texts, because
+# "Consent" itself may have to be scrolled to.
+appId: com.znam.app.debug
+---
+- assertTrue:
+    condition: ${output.consent === 'form' || output.consent === 'none' || output.consent === 'maybe'}
+    label: output.consent is form, none or maybe
+- runFlow:
+    when:
+      true: ${output.consent == 'none'}
+    commands:
+      - assertNotVisible: "(?s)(Consent|Do not consent|Manage options|.*asks for your consent.*)"
+- runFlow:
+    when:
+      true: ${output.consent == 'form'}
+    commands:
+      - extendedWaitUntil:
+          visible: "(?s)(Consent|Do not consent|Manage options|.*asks for your consent.*)"
+          timeout: 30000
+          label: The consent window comes
+- runFlow:
+    when:
+      true: ${output.consent == 'maybe'}
+    commands:
+      - extendedWaitUntil:
+          visible: "(?s)(Consent|Do not consent|Manage options|.*asks for your consent.*)"
+          timeout: 8000
+          optional: true
+- runFlow:
+    when:
+      true: ${output.consent != 'none'}
+      visible: "(?s)(Consent|Do not consent|Manage options|.*asks for your consent.*)"
+    commands:
+      - evalScript: ${output.target = 'Consent'}
+      - runFlow: scroll_to.yaml
+      - tapOn:
+          text: "Consent"
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Започни"
+          timeout: 20000

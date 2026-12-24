@@ -4,6 +4,14 @@ tags:
 ---
 - runFlow: ../sub/start.yaml
 - takeScreenshot: 09_home
+# The two links under the buttons.
+- evalScript: ${output.target = 'Поверителност'}
+- runFlow: ../sub/scroll_to.yaml
+- assertVisible: "Поверителност"
+- evalScript: ${output.target = 'Избор за рекламите'}
+- runFlow: ../sub/scroll_to.yaml
+- assertVisible: "Избор за рекламите"
+- takeScreenshot: 09_links
 - evalScript: ${output.target = 'Започни'}
 - runFlow: ../sub/scroll_to.yaml
 - tapOn: "Започни"

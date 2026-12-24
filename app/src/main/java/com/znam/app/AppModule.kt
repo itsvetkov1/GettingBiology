@@ -49,6 +49,9 @@ val appModule = module {
     // Explanations shown after an answer
     single { ExplanationStore(androidContext()) }
 
+    // Consent for ads: a single one, it remembers whether an update has succeeded in this process
+    single { AdConsent(androidContext()) }
+
     // ViewModels
     viewModel {
         StatsViewModel(

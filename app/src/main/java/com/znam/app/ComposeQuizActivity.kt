@@ -15,6 +15,7 @@ import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.znam.app.ui.QuizScreen
+import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 /**
@@ -31,6 +32,7 @@ class ComposeQuizActivity : ComponentActivity() {
     }
 
     private val quizViewModel: QuizViewModel by viewModel()
+    private val adConsent: AdConsent by inject()
     private var interstitialAd: InterstitialAd? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,7 +47,11 @@ class ComposeQuizActivity : ComponentActivity() {
         val isDailyChallenge = intent.getBooleanExtra("IS_DAILY_CHALLENGE", false)
 
         // Preload interstitial ad
-        loadInterstitialAd()
+        if (adConsent.canRequestAds()) {
+            loadInterstitialAd()
+        } else {
+            Log.d(TAG, "Interstitial skipped: no consent yet")
+        }
 
         // Initialize the ViewModel with the quiz type
         quizViewModel.initialize(quizType, isDailyChallenge)

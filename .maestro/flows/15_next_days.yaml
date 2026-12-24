@@ -9,6 +9,8 @@ tags:
 - assertTrue:
     condition: ${typeof DAY !== 'undefined' && typeof CHALLENGE !== 'undefined' && typeof STREAK !== 'undefined' && typeof XP_BEFORE !== 'undefined'}
     label: DAY, CHALLENGE, STREAK and XP_BEFORE must be passed with -e (run.py does this)
+# With the clock in 2027 the consent update can fail, so the window may or may not come.
+- evalScript: ${output.consent = 'maybe'}
 - runFlow:
     when:
       true: ${DAY == '1'}
@@ -24,8 +26,9 @@ tags:
       - launchApp:
           stopApp: true
       - extendedWaitUntil:
-          visible: "Започни"
+          visible: "(?s)(Започни|Consent|Do not consent|Manage options|.*asks for your consent.*)"
           timeout: 20000
+      - runFlow: ../sub/consent.yaml
       # nothing was lost overnight
       - assertVisible: "${XP_BEFORE} XP"
 

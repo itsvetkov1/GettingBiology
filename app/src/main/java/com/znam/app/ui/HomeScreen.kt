@@ -1,7 +1,9 @@
 package com.znam.app.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -22,11 +24,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.znam.app.R
@@ -39,10 +43,10 @@ internal data class HomeProfile(val level: Int, val totalXp: Int, val currentStr
 
 /**
  * The home screen except the shared background. Scrolls when it is taller than the screen;
- * otherwise the logo group is centred in the free space and the buttons stand at the bottom.
+ * otherwise the logo group is centred in the free space and the buttons and links stand at the bottom.
  *
  * [challengeNameRes] is today's challenge name; [challengeDone] turns its button into the faded,
- * disabled "done" form.
+ * disabled "done" form. [showAdChoices] adds the link to the consent choices.
  */
 @Composable
 internal fun HomeContent(
@@ -52,6 +56,9 @@ internal fun HomeContent(
     onStart: () -> Unit,
     onDailyChallenge: () -> Unit,
     onStats: () -> Unit,
+    showAdChoices: Boolean,
+    onPrivacyPolicy: () -> Unit,
+    onAdChoices: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     ZnamFrame(modifier) {
@@ -66,7 +73,7 @@ internal fun HomeContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = viewport)
-                        .padding(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 28.dp),
+                        .padding(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     // Spacers take what is left; the group itself is never given less than it needs.
@@ -83,6 +90,7 @@ internal fun HomeContent(
                         onDailyChallenge = onDailyChallenge,
                         onStats = onStats
                     )
+                    HomeLinks(showAdChoices, onPrivacyPolicy, onAdChoices)
                 }
             }
         }
@@ -192,6 +200,34 @@ private fun HomeButtons(
             onClick = onStats,
             modifier = Modifier.fillMaxWidth(),
             style = PillStyle.Quiet
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HomeLinks(showAdChoices: Boolean, onPrivacyPolicy: () -> Unit, onAdChoices: () -> Unit) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally)
+    ) {
+        HomeLink(stringResource(R.string.privacy_policy_link), onPrivacyPolicy)
+        if (showAdChoices) HomeLink(stringResource(R.string.ad_choices_link), onAdChoices)
+    }
+}
+
+@Composable
+private fun HomeLink(text: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            style = znamText(13f, FontWeight.Normal, ZnamColors.label, TextAlign.Center)
+                .copy(textDecoration = TextDecoration.Underline)
         )
     }
 }

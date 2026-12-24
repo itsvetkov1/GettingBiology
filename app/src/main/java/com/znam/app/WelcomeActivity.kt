@@ -1,8 +1,11 @@
 package com.znam.app
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
@@ -29,9 +32,11 @@ class WelcomeActivity : AppCompatActivity() {
 
     private val gamificationDao: GamificationDao by inject()
     private val dailyChallengeManager: DailyChallengeManager by inject()
+    private val adConsent: AdConsent by inject()
 
     private var profile by mutableStateOf<HomeProfile?>(null)
     private var challengeDone by mutableStateOf(false)
+    private var showAdChoices by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,7 +51,10 @@ class WelcomeActivity : AppCompatActivity() {
                         challengeDone = challengeDone,
                         onStart = this::navigateToQuiz,
                         onDailyChallenge = this::startDailyChallenge,
-                        onStats = this::navigateToStats
+                        onStats = this::navigateToStats,
+                        showAdChoices = showAdChoices,
+                        onPrivacyPolicy = this::openPrivacyPolicy,
+                        onAdChoices = this::openAdChoices
                     )
                 }
             }
@@ -55,6 +63,30 @@ class WelcomeActivity : AppCompatActivity() {
         // Level, XP, streak and the daily state are read again every time Home comes to the front.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { refresh() }
+        }
+
+        // Not in onResume: the lifecycle state becomes RESUMED only after it returns.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                refreshAdChoices()
+                adConsent.gather(this@WelcomeActivity, ::refreshAdChoices)
+            }
+        }
+    }
+
+    private fun refreshAdChoices() {
+        showAdChoices = adConsent.privacyOptionsRequired()
+    }
+
+    private fun openAdChoices() {
+        adConsent.showPrivacyOptions(this, ::refreshAdChoices)
+    }
+
+    private fun openPrivacyPolicy() {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.privacy_policy_url))))
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.no_browser, Toast.LENGTH_LONG).show()
         }
     }
 

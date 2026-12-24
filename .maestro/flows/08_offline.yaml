@@ -11,7 +11,11 @@ onFlowComplete:
     visible: "(?i).*Airplane mode.*"
     timeout: 15000
     label: Airplane mode is on before the test
+# Offline the consent update fails: no window, and Home has no link to the ad choices.
+- evalScript: ${output.consent = 'none'}
 - runFlow: ../sub/start.yaml
+- assertVisible: "Поверителност"
+- assertNotVisible: "Избор за рекламите"
 - tapOn: "Започни"
 - tapOn: "8\\. клас"
 - evalScript: ${output.db = 'class8.db'}

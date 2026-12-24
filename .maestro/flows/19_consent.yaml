@@ -1,0 +1,130 @@
+# The consent window and the two links of Home. Needs internet. run.py reads logcat after this flow.
+appId: com.znam.app.debug
+tags:
+  - consent
+# Runs also when the flow fails, so the phone does not stay in landscape.
+onFlowComplete:
+  - setOrientation: PORTRAIT
+---
+# a) first start: the window comes, and neither Back nor rotation gets rid of it
+- launchApp:
+    clearState: true
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Consent"
+    timeout: 30000
+    label: The consent window comes on the first start
+- assertVisible: "Consent"
+# Google serves its test window in two versions: with and without the button "Do not consent".
+- assertVisible: "Manage options"
+- takeScreenshot: 19_window
+- pressKey: Back
+# give a window that Back closes the time to go
+- extendedWaitUntil:
+    visible: "ZNAM_NEVER_ON_SCREEN"
+    timeout: 3000
+    optional: true
+- assertVisible: "Consent"
+- assertVisible: "Manage options"
+- setOrientation: LANDSCAPE_LEFT
+- extendedWaitUntil:
+    visible: "(?s)(Consent|Do not consent|Manage options|.*asks for your consent.*)"
+    timeout: 15000
+    label: The consent window is there in landscape
+- setOrientation: PORTRAIT
+- extendedWaitUntil:
+    visible: "Consent"
+    timeout: 15000
+    label: The consent window is there again after the rotation
+- assertVisible: "Manage options"
+
+# b) Home button and return, then no consent: "Do not consent", or without that button "Manage options",
+#    where everything is off, and "Confirm choices"
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Manage options"
+    timeout: 15000
+    label: The consent window is there again after the Home button and the return
+- runFlow:
+    when:
+      notVisible: "Do not consent"
+    commands:
+      - tapOn:
+          text: "Manage options"
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Confirm choices"
+          timeout: 15000
+      - takeScreenshot: 19_options
+      - tapOn:
+          text: "Confirm choices"
+          retryTapIfNoChange: false
+- runFlow:
+    when:
+      visible: "Do not consent"
+    commands:
+      - tapOn:
+          text: "Do not consent"
+          retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: "Избор за рекламите"
+    timeout: 20000
+- assertVisible: "Започни"
+- assertVisible: "Поверителност"
+- takeScreenshot: 19_home
+
+# c) answered: the window does not come by itself again
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Започни"
+    timeout: 20000
+# waits the whole 10 s unless the window comes
+- extendedWaitUntil:
+    visible: "(?s)(Consent|Do not consent|Manage options|.*asks for your consent.*)"
+    timeout: 10000
+    optional: true
+- assertNotVisible: "(?s)(Consent|Do not consent|Manage options|.*asks for your consent.*)"
+- assertVisible: "Започни"
+
+# d) the link opens the same window
+- tapOn:
+    text: "Избор за рекламите"
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: "Consent"
+    timeout: 30000
+    label: The link Избор за рекламите opens the consent window
+- tapOn:
+    text: "Consent"
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: "Започни"
+    timeout: 20000
+
+# e) the privacy policy opens outside the app
+- tapOn:
+    text: "Поверителност"
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    notVisible: "Започни"
+    timeout: 10000
+    label: The link Поверителност leaves the app
+- pressKey: Back
+- extendedWaitUntil:
+    visible: "Започни"
+    timeout: 10000
+
+# f) with consent a test asks for its ad (run.py looks for that in logcat)
+- tapOn: "Започни"
+- tapOn: "8\\. клас"
+- extendedWaitUntil:
+    visible: "Въпрос 1 от 15"
+    timeout: 20000
+# the time an ad needs to load, or to fail to load behind an ad blocker
+- extendedWaitUntil:
+    visible: "ZNAM_NEVER_ON_SCREEN"
+    timeout: 15000
+    optional: true

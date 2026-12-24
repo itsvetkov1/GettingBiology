@@ -8,6 +8,12 @@ tags:
     condition: ${typeof SCORE !== 'undefined' && typeof XP !== 'undefined' && typeof LEVEL !== 'undefined'}
     label: SCORE, XP and LEVEL must be passed with -e (run.py does this)
 - launchApp
+# The old version never asked, so the consent window comes on this first start.
+- evalScript: ${output.consent = 'form'}
+- extendedWaitUntil:
+    visible: "(?s)(Започни|Consent|Do not consent|Manage options|.*asks for your consent.*)"
+    timeout: 30000
+- runFlow: ../sub/consent.yaml
 - extendedWaitUntil:
     visible: "Започни"
     timeout: 30000

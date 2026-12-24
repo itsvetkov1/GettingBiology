@@ -1,5 +1,6 @@
 // Defaults for everything the shared steps read from `output`. Run once at the start of a flow.
 // answers.js is run before this file and sets output.answers.
+output.consent = output.consent || 'form'; // sub/consent.yaml; a flow may have set 'none' or 'maybe'
 output.db = '';            // database of the test being answered, e.g. 'class10.db'
 output.n = 1;              // number of the question on screen
 output.score = 0;          // right answers so far

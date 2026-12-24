@@ -12,18 +12,24 @@ Run before each Google Play release. The app is Bulgarian only; the test phone m
 | 05_mixed_quiz | 12/15 with a hint and three wrong answers, no bonuses, wrong question in the list |
 | 06_daily_challenge | today's challenge reward, "(готово)" on Home, a done challenge opens no quiz |
 | 07_interruptions | rotation, double tap on „Напред“, Home button, app stop and start |
-| 08_offline (`offline`) | a whole test in airplane mode |
-| 09_large_text (`font`) | Home, choice, two answers, a hint, statistics at text size 1.3 and 2.0 |
+| 08_offline (`offline`) | a whole test in airplane mode; no consent window, Home has "Поверителност" but no "Избор за рекламите" |
+| 09_large_text (`font`) | the consent window, Home and its two links, choice, two answers, a hint, statistics at text size 1.3 and 2.0 |
 | 10_update_before / 11_update_after | old version -> new version installed over it keeps level, XP and statistics |
 | 12_leave_halfway | a test and a daily challenge left before the end count nowhere (statistics empty after each); the next test starts from zero |
 | 13_three_tests (`repeat`) | three tests in a row (15, 7, 13): rewards, badges shown once, rotated results, no repeated question, XP, level, streak, all statistics, the rating request after the third test |
 | 14_all_wrong | 0/15: +0 line, streak, first badge only, no level line, share text, statistics |
 | 15_next_days (`days`) | the daily challenge on 2, 3, 4 and 10 June 2027: the right one each day, streak 1, 2, 3, 1, XP kept overnight, "В серия" on day 3, the level 5 and 1000 XP badges on day 4, statistics ("Тази седмица" against all time, ages of the tests, 6 or 7 badges) |
+| 19_consent (`consent`) | the consent window on a fresh start: still there after Back, rotation and the Home button; no consent ("Do not consent", or "Manage options" and "Confirm choices" when Google leaves that button out); no window after a restart; "Избор за рекламите" opens it again, "Consent"; "Поверителност" leaves the app and Back returns; a test opens |
 | 16_killed_quiz / 17_killed_after / 18_killed_results (`killed`) | the app process killed during a test (it starts again) and on the results (they stay, one test counted) |
 
 Answers come from `js/answers.js`, made from the question databases. A flow never guesses: it
 reads the question from the screen, looks the right letter up, and judges right or wrong by the
-header score. After the last question a Google test ad may cover the results; the flow closes it
+header score.
+
+**Internet:** every flow that clears the data now needs it (all but 08), because the app asks for consent on
+the first start and `sub/consent.yaml`, run by `sub/start.yaml`, waits up to 30 s for the window. A flow sets
+`output.consent` before `start.yaml` when it expects something else (`'none'` in 08, `'maybe'` in 15); flow 10
+(the old version) never asks, flow 19 answers the window itself. After the last question a Google test ad may cover the results; the flow closes it
 (never taps it) and takes a screenshot `ad`.
 
 ## How to run
@@ -48,6 +54,7 @@ Groups (each is one unit, or several, with its own report lines):
 |---|---|---|---|
 | core | all flows without a special tag | yes | yes |
 | repeat | 13 | yes | yes |
+| consent | 19 | yes | yes |
 | killed | 16, 17, 18 (only together) | yes | yes |
 | offline | 08 | yes | with `--all` |
 | font: text size 1.3 and 2.0 | 09 | yes | with `--all` |
@@ -64,6 +71,13 @@ be named. A skipped group is listed in the notes.
   by the flow) minus 30 s; without it there must be exactly one `RatingPrompt` warning in logcat since the
   start of the group. It also reads `shared_prefs/QuizPrefs.xml`: `AnsweredQuestionIds` must hold at
   least 30 different ids.
+- **consent:** after flow 19 `run.py` reads logcat since the start of the group (tags `AdConsent`,
+  `ComposeQuizActivity`, `Ads`): at least one `canRequestAds=false`; no `Interstitial loaded` / `failed to load`
+  and no `Ads` line with `request` before the first `canRequestAds=true`; at least one `canRequestAds=true`;
+  after it no `Interstitial skipped` and at least one `Interstitial loaded` / `failed to load`. A log that
+  cannot be read fails the flow.
+- **offline:** after flow 08 the same log must hold `Interstitial skipped: no consent yet` and neither
+  `canRequestAds=true` nor `Interstitial loaded` / `failed to load`.
 - **killed:** after flows 16 and 17 `run.py` kills the app process (`run-as ... kill -9`) and checks
   that it is gone. If it cannot, the flow fails and the later ones are not run.
 - **days:** `run.py` moves the clock of the emulator (`su 0 date`), so the emulator image must allow
@@ -94,6 +108,8 @@ After a change to a question database run `python .maestro/tools/make_answers.py
 - A run erases the data of `com.znam.app.debug` on the phone it uses; the store app is not touched.
 
 ## What it cannot see
+- Consent: flow 19 sees Google's test window ("Publisher Test Ads", English). It cannot see the real AdMob
+  message of the app or its Bulgarian text, nor whether an ad appears (logcat shows only what was asked for).
 - Whether Google's rating window really appears: flow 13 proves only that the app counted three tests
   and asked (or logged that Google refused).
 - The time of the request is the clock of the phone, the start of the third test that of the computer: a

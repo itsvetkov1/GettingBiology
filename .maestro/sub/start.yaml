@@ -7,5 +7,7 @@ appId: com.znam.app.debug
     clearState: true
     stopApp: true
 - extendedWaitUntil:
-    visible: "Започни"
+    # the consent window may cover Home before Maestro has seen it
+    visible: "(?s)(Започни|Consent|Do not consent|Manage options|.*asks for your consent.*)"
     timeout: 20000
+- runFlow: consent.yaml

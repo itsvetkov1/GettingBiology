@@ -20,6 +20,36 @@ THIRD = 1766399990000  # start of the third test, 10 s before that request
 WARNING = "{} 1 2 W RatingPrompt: Rating request failed\n"
 
 
+def log_line(tag, message, pid=7, stamp="{now}"):
+    return f"{stamp} {pid} {pid} D {tag}: {message}\n"
+
+
+ASK = log_line("AdConsent", "status=2 canRequestAds=false privacyOptions=true")
+ANSWERED = log_line("AdConsent", "status=3 canRequestAds=true privacyOptions=true")
+SKIPPED = log_line("ComposeQuizActivity", "Interstitial skipped: no consent yet")
+LOADED = log_line("ComposeQuizActivity", "Interstitial loaded")
+FAILED_LOAD = log_line("ComposeQuizActivity", "Interstitial failed to load: No fill.")
+ADS_REQUEST = log_line("Ads", "This request is sent from a test device.")
+UPDATE_FAILED = log_line("AdConsent", "Consent update failed: 2 no network")
+GOOD_CONSENT = ASK + ANSWERED + ADS_REQUEST + LOADED
+GOOD_OFFLINE = UPDATE_FAILED + SKIPPED
+BAD_CONSENT = (
+    (ANSWERED + LOADED, "no canRequestAds=false"),
+    (ASK + LOADED + ANSWERED, "requested before"),
+    (ASK + FAILED_LOAD + ANSWERED, "requested before"),
+    (ASK + ADS_REQUEST + ANSWERED, "requested before"),
+    (ASK, "no canRequestAds=true"),
+    (ASK + ANSWERED + SKIPPED, "skipped after consent"),
+    (ASK + ANSWERED + ADS_REQUEST, "no interstitial was requested after"),
+)
+BAD_OFFLINE = (
+    (UPDATE_FAILED, "no 'Interstitial skipped: no consent yet'"),
+    (GOOD_OFFLINE + ANSWERED, "canRequestAds=true line"),
+    (GOOD_OFFLINE + LOADED, "requested without consent"),
+    (GOOD_OFFLINE + FAILED_LOAD, "requested without consent"),
+)
+
+
 def answered(count):
     ids = "".join(f"        <string>{n}</string>\n" for n in range(count))
     return ("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n"
@@ -57,6 +87,8 @@ class FakeDevice(run.Device):
 
     def shell(self, command, timeout=60):
         self.commands.append(command)
+        if self.log is None and command.startswith("logcat") and "-b " not in command:
+            return run.Result(1, "logcat: error", False)
         return run.Result(0, "\n".join(self.answer(c.strip()) for c in command.split(";")), False)
 
     def answer(self, command):
@@ -88,7 +120,7 @@ class FakeDevice(run.Device):
             return " ".join(self.pids) or "none"
         elif words[0] == "logcat":
             return self.crash if "-b crash" in command else self.log.replace("{now}", self.now().strftime("%m-%d %H:%M:%S.000")) \
-                if "RatingPrompt" in command else ""
+                if "RatingPrompt" in command or "AdConsent" in command else ""
         return ""
 
 
@@ -112,7 +144,7 @@ def names(units):
     return [u.name for u in units]
 
 
-EMULATOR_UNITS = ["core", "repeat", "killed", "offline", "font-1.3", "font-2.0", "size-small", "size-tablet", "days"]
+EMULATOR_UNITS = ["core", "repeat", "consent", "killed", "offline", "font-1.3", "font-2.0", "size-small", "size-tablet", "days"]
 
 
 class PlanTest(unittest.TestCase):
@@ -135,14 +167,14 @@ class PlanTest(unittest.TestCase):
 
     def test_phone(self):
         units, notes, queues = plan([FakeDevice("R58M")])
-        self.assertEqual(names(units), ["core", "repeat", "killed"])
+        self.assertEqual(names(units), ["core", "repeat", "consent", "killed"])
         text = " | ".join(notes)
         for skipped in ("offline", "font", "screen sizes", "days"):
             self.assertIn("skipped " + skipped, text)
 
     def test_phone_with_all(self):
         units, notes, _ = plan([FakeDevice("R58M")], all=True)
-        self.assertEqual(names(units), ["core", "repeat", "killed", "offline", "font-1.3", "font-2.0"])
+        self.assertEqual(names(units), ["core", "repeat", "consent", "killed", "offline", "font-1.3", "font-2.0"])
         self.assertIn("skipped days", " ".join(notes))
         self.assertIn("skipped screen sizes", " ".join(notes))
 
@@ -150,6 +182,14 @@ class PlanTest(unittest.TestCase):
         _, _, queues = plan([FakeDevice("R58M"), FakeDevice()], all=True)
         for name in names(queues["R58M"]):
             self.assertFalse(name == "days" or name.startswith("size-"), name)
+
+    def test_consent_group(self):
+        for serial in ("emulator-5554", "R58M"):
+            units, _, queues = plan([FakeDevice(serial)], only=["19_consent"])
+            self.assertEqual(names(units), ["consent"])
+            self.assertEqual(names(queues[serial]), ["consent"])
+        core = next(u for u in plan([FakeDevice()])[0] if u.name == "core")
+        self.assertNotIn("19_consent", [f.name for f in core.flows])
 
     def test_only(self):
         for flow, unit in (("13_three_tests", ["repeat"]), ("15_next_days", ["days"])):
@@ -220,6 +260,43 @@ class DecisionTest(unittest.TestCase):
         stack = "12-23 10:05:00.123 1 2 W RatingPrompt: java.lang.Exception: x\n"
         self.assertEqual(run.rating_warnings(WARNING.format("12-23 10:05:00.123") + stack,
                                              "12-23 10:00:00.000", "12-23 10:20:00.000"), 1)
+
+    def verdict(self, check, text, since="12-23 10:00:00.000", now="12-23 10:20:00.000"):
+        return check(None if text is None else text.replace("{now}", "12-23 10:05:00.123"), since, now)
+
+    def test_consent_log(self):
+        self.assertEqual(self.verdict(run.consent_verdict, GOOD_CONSENT), (True, ""))
+        for log, reason in BAD_CONSENT:
+            ok, message = self.verdict(run.consent_verdict, log)
+            self.assertFalse(ok, reason)
+            self.assertIn(reason, message)
+
+    def test_offline_log(self):
+        self.assertEqual(self.verdict(run.offline_verdict, GOOD_OFFLINE), (True, ""))
+        for log, reason in BAD_OFFLINE:
+            ok, message = self.verdict(run.offline_verdict, log)
+            self.assertFalse(ok, reason)
+            self.assertIn(reason, message)
+
+    def test_unreadable_ad_log_is_a_failure(self):
+        for check, good in ((run.consent_verdict, GOOD_CONSENT), (run.offline_verdict, GOOD_OFFLINE)):
+            for arguments_of_check in ((None,), (good, None), (good, "12-23 10:00:00.000", None)):
+                ok, message = self.verdict(check, *arguments_of_check)
+                self.assertFalse(ok)
+                self.assertIn("could not be read", message)
+            self.assertFalse(self.verdict(check, "")[0])
+
+    def test_ad_lines_of_the_group_and_of_the_app_only(self):
+        old = log_line("ComposeQuizActivity", "Interstitial loaded", stamp="12-23 09:00:00.000")
+        later = log_line("AdConsent", "canRequestAds=true", stamp="06-04 12:00:00.000")
+        other_app = log_line("Ads", "Sending an ad request", pid=99)
+        self.assertEqual(self.verdict(run.consent_verdict, old + other_app + GOOD_CONSENT), (True, ""))
+        self.assertEqual(self.verdict(run.offline_verdict, old + later + GOOD_OFFLINE), (True, ""))
+        # as `logcat -v threadtime` pads it
+        padded = "12-23 10:05:00.123  1234  1250 I Ads     : request\n"
+        app = log_line("AdConsent", "canRequestAds=false", pid=1234)
+        self.assertIn(("Ads", "request"), run.ad_lines(padded + app.replace("{now}", "12-23 10:05:00.000"),
+                                                      "12-23 10:00:00.000", "12-23 10:20:00.000"))
 
     def test_challenge_of_the_four_dates(self):
         got = [run.expected_challenge(moment.date())[0] for moment, _ in run.DAYS]
@@ -393,6 +470,20 @@ class UnitTest(unittest.TestCase):
         row = self.repeat_row()
         self.assertFalse(row["passed"])
         self.assertIn("ZNAM_THIRD", row["message"])
+
+    def ad_row(self, group, log):
+        device = FakeDevice()
+        device.log = log
+        return self.queue(self.unit(group, device))[0]
+
+    def test_ad_log_decides_flows_19_and_08(self):
+        for group, good, bad in (("consent", GOOD_CONSENT, BAD_CONSENT), ("offline", GOOD_OFFLINE, BAD_OFFLINE)):
+            row = self.ad_row(group, good)
+            self.assertEqual((row["passed"], row["message"]), (True, ""), group)
+            for log, reason in (*bad, (None, "could not be read")):
+                row = self.ad_row(group, log)
+                self.assertFalse(row["passed"], reason)
+                self.assertIn(reason, row["message"])
 
     def test_killed(self):
         device = FakeDevice("R58M")
